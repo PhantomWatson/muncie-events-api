@@ -49,28 +49,49 @@ $eventUrl = Router::url([
                     <td><?= $event->age_restriction ?></td>
                 </tr>
             <?php endif; ?>
-            <?php if ($event->images): ?>
-                <tr>
-                    <th>Images</th>
-                    <td>
-                        <?php foreach ($event->images as $image): ?>
-                            <?= $this->Calendar->thumbnail(
-                                'tiny',
-                                [
-                                    'filename' => $image->filename,
-                                    'caption' => $image->caption,
-                                    'group' => 'event_view' . $event->id,
-                                ]
-                            ) ?>
-                        <?php endforeach; ?>
-                    </td>
-                </tr>
-            <?php endif; ?>
         </table>
     </div>
     <div class="description">
         <?= $event->description_autolinked ?>
     </div>
+    <?php if ($event->images): ?>
+        <div class="images">
+            <?php foreach ($event->images as $image): ?>
+                <?= $this->Calendar->thumbnail(
+                    'small',
+                    [
+                        'filename' => $image->filename,
+                        'caption' => $image->caption,
+                        'group' => 'event_view' . $event->id,
+                    ]
+                ) ?>
+                <?= $this->Calendar->thumbnail(
+                    'small',
+                    [
+                        'filename' => $image->filename,
+                        'caption' => $image->caption,
+                        'group' => 'event_view' . $event->id,
+                    ]
+                ) ?>
+                <?= $this->Calendar->thumbnail(
+                    'small',
+                    [
+                        'filename' => $image->filename,
+                        'caption' => $image->caption,
+                        'group' => 'event_view' . $event->id,
+                    ]
+                ) ?>
+                <?= $this->Calendar->thumbnail(
+                    'small',
+                    [
+                        'filename' => $image->filename,
+                        'caption' => $image->caption,
+                        'group' => 'event_view' . $event->id,
+                    ]
+                ) ?>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
     <div class="footer">
         <p class="text-center">
             <?= $this->Html->link('Go to event page', $eventUrl, ['class' => 'btn btn-primary']) ?>

@@ -207,6 +207,16 @@ p {
   background-color: #f0f0f0;
   color: #000000;
 }
+.back {
+  width: 100%;
+}
+.images {
+  margin-top: 1em;
+}
+.images img {
+  margin-right: 1em;
+  margin-bottom: 1em;
+}
 @font-face {
   font-family: 'MuncieEventsIcons';
   src: url('/font/me-icons/muncie_events_icons.ttf');
@@ -4649,9 +4659,6 @@ i.icon-general-events:before {
   font-weight: 900;
 }
 /* media query & responsive design vars */
-.back {
-  width: 100%;
-}
 table.calendar {
   border: none;
   border-collapse: collapse;
