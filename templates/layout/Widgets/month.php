@@ -42,6 +42,7 @@
         <div></div>
     </div>
     <?= $this->element('Widgets/noscript') ?>
+    <?= $this->element('script_setup') ?>
     <?php $this->Html->scriptBlock('muncieEventsMonthWidget.prepareWidget();', ['block' => true]); ?>
     <?= $this->fetch('script') ?>
 </body>
