@@ -28,7 +28,9 @@ const muncieEventsFeedWidget = {
 
     showEvent: function(eid, elist) {
         const eventView = $('#event_' + eid);
+        const loadMoreWrapper = $('#load_more_events_wrapper');
         if (eventView.length > 0) {
+            loadMoreWrapper.fadeOut(muncieEventsFeedWidget.fade_duration);
             elist.fadeOut(muncieEventsFeedWidget.fade_duration, function () {
                 eventView.fadeIn(muncieEventsFeedWidget.fade_duration);
                 $(window).scrollTop(0);
@@ -43,6 +45,7 @@ const muncieEventsFeedWidget = {
             },
             success: function (data) {
                 elist.after($('<div id="event_' + eid + '" style="display: none;"></div>').html(data));
+                loadMoreWrapper.fadeOut(muncieEventsFeedWidget.fade_duration);
                 elist.fadeOut(muncieEventsFeedWidget.fade_duration, function () {
                     const eventView = $('#event_' + eid);
                     const backLink = $(
@@ -54,6 +57,7 @@ const muncieEventsFeedWidget = {
                         event.preventDefault();
                         $('#event_' + eid).fadeOut(muncieEventsFeedWidget.fade_duration, function () {
                             $('#event_list').fadeIn(muncieEventsFeedWidget.fade_duration);
+                            loadMoreWrapper.fadeIn(muncieEventsFeedWidget.fade_duration);
                             $(window).scrollTop(eventLink.offset().top);
                         });
                     });
