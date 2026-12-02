@@ -36,17 +36,18 @@
         position: relative;
 
         &.with_images {
+            display: flex;
+
             a.event_link {
-                min-height: 50px;
-                margin-right: 55px;
+                flex: 1;
+                min-width: 0;
             }
         }
 
         a.thumbnail {
+            flex-shrink: 0;
             margin: 5px;
-            position: absolute;
-            right: 0;
-            top: 0;
+            order: 2;
         }
 
         &:first-child {

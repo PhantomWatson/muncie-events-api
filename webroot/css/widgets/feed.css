@@ -4693,15 +4693,17 @@ i.icon-general-events:before {
   padding: 0;
   position: relative;
 }
+#event_list li.with_images {
+  display: flex;
+}
 #event_list li.with_images a.event_link {
-  min-height: 50px;
-  margin-right: 55px;
+  flex: 1;
+  min-width: 0;
 }
 #event_list li a.thumbnail {
+  flex-shrink: 0;
   margin: 5px;
-  position: absolute;
-  right: 0;
-  top: 0;
+  order: 2;
 }
 #event_list li:first-child {
   border-color: #aaaaaa;
