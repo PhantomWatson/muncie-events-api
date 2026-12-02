@@ -163,6 +163,9 @@ p {
 .event .actions .open {
   border-color: #aaa;
 }
+.event .actions .dropdown {
+  display: inline-block;
+}
 .export_options_container {
   border: 1px solid transparent;
   display: inline-block;
