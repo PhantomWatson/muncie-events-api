@@ -4648,6 +4648,9 @@ i.icon-general-events:before {
   font-family: 'Font Awesome 5 Free';
   font-weight: 900;
 }
+.back {
+  width: 100%;
+}
 #event_list h2 {
   font-size: 100%;
   font-weight: normal;
@@ -4753,3 +4756,4 @@ i.icon-general-events:before {
   cursor: progress;
   text-decoration: none;
 }
+/*# sourceMappingURL=feed.css.map */

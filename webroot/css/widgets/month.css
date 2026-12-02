@@ -4649,6 +4649,9 @@ i.icon-general-events:before {
   font-weight: 900;
 }
 /* media query & responsive design vars */
+.back {
+  width: 100%;
+}
 table.calendar {
   border: none;
   border-collapse: collapse;
