@@ -64,30 +64,6 @@ $eventUrl = Router::url([
                         'group' => 'event_view' . $event->id,
                     ]
                 ) ?>
-                <?= $this->Calendar->thumbnail(
-                    'small',
-                    [
-                        'filename' => $image->filename,
-                        'caption' => $image->caption,
-                        'group' => 'event_view' . $event->id,
-                    ]
-                ) ?>
-                <?= $this->Calendar->thumbnail(
-                    'small',
-                    [
-                        'filename' => $image->filename,
-                        'caption' => $image->caption,
-                        'group' => 'event_view' . $event->id,
-                    ]
-                ) ?>
-                <?= $this->Calendar->thumbnail(
-                    'small',
-                    [
-                        'filename' => $image->filename,
-                        'caption' => $image->caption,
-                        'group' => 'event_view' . $event->id,
-                    ]
-                ) ?>
             <?php endforeach; ?>
         </div>
     <?php endif; ?>
