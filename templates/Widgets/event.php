@@ -37,20 +37,6 @@ $eventUrl = Router::url([
                     <?= $event->address ? '<br />' . $event->address : '' ?>
                 </td>
             </tr>
-            <tr>
-                <th>What</th>
-                <td class="what">
-                    <?php
-                        echo $this->Icon->category($event->category->name) . $event->category->name;
-                        if ($event->tags) {
-                            echo sprintf(
-                                ': <span class="tags">%s</div>',
-                                implode(', ', Hash::extract($event->tags, '{n}.name'))
-                            );
-                        }
-                    ?>
-                </td>
-            </tr>
             <?php if ($event->cost): ?>
                 <tr>
                     <th>Cost</th>
