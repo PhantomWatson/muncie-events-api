@@ -114,6 +114,7 @@ p {
 .event table.details th {
   color: #666666;
   font-weight: normal;
+  padding-right: 0.5em;
   text-align: left;
   vertical-align: top;
 }
