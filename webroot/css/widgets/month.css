@@ -209,7 +209,8 @@ p {
   color: #000000;
 }
 .back {
-  width: 100%;
+  margin: 0.5em;
+  width: calc(100% - 1em);
 }
 .images {
   margin-top: 1em;
