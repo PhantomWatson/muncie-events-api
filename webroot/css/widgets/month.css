@@ -138,6 +138,7 @@ p {
   vertical-align: bottom;
 }
 .event .actions {
+  display: inline-block;
   font-size: 80%;
   margin-bottom: 10px;
 }

@@ -18,7 +18,6 @@ $eventUrl = Router::url([
     <h1 class="title">
         <?= $event->title ?>
     </h1>
-    <?= $this->element('Events/actions', ['event' => $event, 'widget' => true]) ?>
     <div class="header_details">
         <table class="details">
             <tr>
@@ -93,9 +92,10 @@ $eventUrl = Router::url([
         </div>
     <?php endif; ?>
     <div class="footer">
-        <p class="text-center">
-            <?= $this->Html->link('Go to event page', $eventUrl, ['class' => 'btn btn-primary']) ?>
-        </p>
+        <div class="text-center">
+            <?= $this->element('Events/actions', ['event' => $event, 'widget' => true]) ?>
+            <?= $this->Html->link('Go to event page', $eventUrl, ['class' => 'btn btn-sm btn-primary']) ?>
+        </div>
         <?php if ($event->source): ?>
             <p>
                 Source:
