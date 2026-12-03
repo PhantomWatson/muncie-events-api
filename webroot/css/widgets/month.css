@@ -120,12 +120,14 @@ p {
 }
 .event table.details td {
   font-size: 90%;
+  word-break: break-word;
 }
 .event .description {
   border-top: 1px solid #aaaaaa;
   line-height: 1.6;
   margin-top: 5px;
   padding-top: 5px;
+  word-break: break-word;
 }
 .event .footer {
   color: #666666;
@@ -225,6 +227,7 @@ p {
 }
 .source {
   margin-bottom: 1em;
+  word-break: break-word;
 }
 @font-face {
   font-family: 'MuncieEventsIcons';
