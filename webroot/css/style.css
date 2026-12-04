@@ -5448,9 +5448,11 @@ i.icon-general-events:before {
   color: #555555;
   text-decoration: none;
 }
-#posting_rules_toggler {
-  display: inline-block;
+#event-form-header {
   margin-bottom: 15px;
+}
+#event-form-header span {
+  vertical-align: text-bottom;
 }
 #posting_rules {
   margin-bottom: 15px;
@@ -5554,9 +5556,6 @@ i.icon-general-events:before {
 }
 .event_form > .row > .col-md-9 {
   padding-bottom: 30px;
-}
-#posting-rules-toggler-container span {
-  vertical-align: text-bottom;
 }
 #custom-tag-input-results {
   padding-left: 0;

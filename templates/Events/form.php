@@ -60,14 +60,38 @@ $this->Html->css('/flatpickr/flatpickr.min.css', ['block' => true]);
     });
 <?php $this->Html->scriptEnd(); ?>
 
-
 <?= $this->element('page_title') ?>
 
-<p id="posting-rules-toggler-container">
+<p id="event-form-header">
     <button data-target="#posting_rules" id="posting_rules_toggler" data-toggle="collapse" class="btn btn-sm btn-secondary">
         Rules for posting events
     </button>
+    <button data-target="#duplicate-event-guidance" id="duplicate-event-guidance-toggler" data-toggle="collapse" class="btn btn-sm btn-secondary">
+        Duplicate an event
+    </button>
 </p>
+
+<div id="duplicate-event-guidance" class="alert alert-info collapse">
+    To create a new event based on another that you've already posted,
+    <?php if (!$authUser): ?>
+        <?= $this->Html->link(
+            'log in',
+            [
+                'controller' => 'Users',
+                'action' => 'login',
+            ]
+        ) ?>, then
+    <?php endif; ?>
+    visit
+    <?= $this->Html->link(
+        'My Events',
+        [
+            'controller' => 'Events',
+            'action' => 'mine',
+        ]
+    ) ?>
+    and click <strong>Duplicate</strong> for the event that you want to copy.
+</div>
 
 <div id="posting_rules" class="alert alert-info collapse">
     <?= $this->element('Events/rules') ?>
