@@ -83,6 +83,11 @@ class TagsTable extends Table
             'targetForeignKey' => 'event_id',
             'joinTable' => 'events_tags',
         ]);
+        $this->belongsToMany('Locations', [
+            'foreignKey' => 'tag_id',
+            'targetForeignKey' => 'location_id',
+            'through' => 'LocationsTags',
+        ]);
     }
 
     /**

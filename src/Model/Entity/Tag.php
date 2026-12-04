@@ -16,6 +16,7 @@ use Cake\Utility\Text;
  * @property bool $listed
  * @property bool $selectable
  * @property int|null $user_id
+ * @property bool $is_region
  * @property \Cake\I18n\DateTime|null $created
  * @property string $slug
  *
