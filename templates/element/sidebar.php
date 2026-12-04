@@ -34,6 +34,14 @@ $categories = $this->Nav->getCategories();
                     <?php endif; ?>
                 </li>
                 <li>
+                    <?= $this->Html->link('Manage Regions', [
+                        'action' => 'index',
+                        'controller' => 'Regions',
+                        'plugin' => false,
+                        'prefix' => 'Admin',
+                    ]) ?>
+                </li>
+                <li>
                     <?= $this->Html->link('Manage Tags', [
                         'plugin' => false,
                         'prefix' => 'Admin',
