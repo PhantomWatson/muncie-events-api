@@ -17,7 +17,7 @@ use Cake\I18n\DateTime;
  * A tag is offered for deletion when it is associated with fewer than {@see self::MIN_EVENTS} events and none
  * of its associated events were created within the past year. Tags that have child tags are left alone, since
  * deleting them would also delete their whole subtree. Tags named in {@see self::EXEMPT_TAG_NAMES}, along with
- * all of their descendants, are never offered for deletion.
+ * all of their descendants, are never offered for deletion. Neither are region tags.
  */
 class PruneUnusedTagsCommand extends Command
 {
@@ -71,7 +71,7 @@ class PruneUnusedTagsCommand extends Command
         $tagsTable = $this->fetchTable('Tags');
 
         $io->out('Searching for low-usage tags...');
-        $exemptTagIds = $this->findExemptTagIds($tagsTable);
+        $exemptTagIds = array_merge($this->findExemptTagIds($tagsTable), $this->findRegionTagIds($tagsTable));
         $candidates = $this->findLowUsageTags($tagsTable, $exemptTagIds);
         if (!$candidates) {
             $io->success('No low-usage tags found.');
@@ -197,6 +197,22 @@ class PruneUnusedTagsCommand extends Command
         }
 
         return $exemptIds;
+    }
+
+    /**
+     * Returns the IDs of every region tag
+     *
+     * @param \App\Model\Table\TagsTable $tagsTable Tags table
+     * @return int[]
+     */
+    private function findRegionTagIds(TagsTable $tagsTable): array
+    {
+        return $tagsTable->find()
+            ->select(['id'])
+            ->where(['is_region' => true])
+            ->all()
+            ->extract('id')
+            ->toList();
     }
 
     /**
