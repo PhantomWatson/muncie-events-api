@@ -1,6 +1,7 @@
 <?php
 namespace App\Controller\Admin;
 
+use App\Model\Entity\Event;
 use App\Model\Entity\Tag;
 use Cake\Datasource\EntityInterface;
 use Cake\Http\Response;
@@ -28,7 +29,11 @@ class RegionsController extends AdminController
             ->all()
             ->toList();
 
+        // Suggestions for location name fields
+        $locationNames = array_values(array_diff($this->Events->getUniqueLocationNames(), [Event::VIRTUAL_LOCATION]));
+
         $this->set([
+            'locationNames' => $locationNames,
             'pageTitle' => 'Regions',
             'regions' => $regions,
         ]);

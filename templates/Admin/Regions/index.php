@@ -2,6 +2,7 @@
 /**
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\Tag[] $regions
+ * @var string[] $locationNames
  * @var string $pageTitle
  */
 ?>
@@ -11,7 +12,8 @@
 <h2>Add a region</h2>
 <?= $this->Form->create(null, ['url' => ['action' => 'add']]) ?>
 <?= $this->Form->control('tag_name', [
-    'class' => 'form-control',
+    'autocomplete' => 'off',
+    'data-autocomplete' => 'tag',
     'label' => 'Name of an existing tag',
     'required' => true,
     'type' => 'text',
@@ -31,19 +33,22 @@
         <?php if ($region->locations) : ?>
             <ul class="list-unstyled">
                 <?php foreach ($region->locations as $location) : ?>
-                    <li class="d-flex flex-wrap align-items-center mb-2">
+                    <li class="d-flex flex-wrap align-items-start mb-2">
                         <?= $this->Form->create(null, [
-                            'class' => 'form-inline mr-2',
+                            'class' => 'form-inline align-items-start mr-2',
                             'url' => ['action' => 'editLocation', $location->id],
                         ]) ?>
-                        <?= $this->Form->text('name', [
-                            'aria-label' => "Name of location $location->name",
-                            'class' => 'form-control mr-2',
-                            'id' => "location-name-$region->id-$location->id",
-                            'maxlength' => 255,
-                            'required' => true,
-                            'value' => $location->name,
-                        ]) ?>
+                        <div class="mr-2">
+                            <?= $this->Form->text('name', [
+                                'aria-label' => "Name of location $location->name",
+                                'autocomplete' => 'off',
+                                'data-autocomplete' => 'location',
+                                'id' => "location-name-$region->id-$location->id",
+                                'maxlength' => 255,
+                                'required' => true,
+                                'value' => $location->name,
+                            ]) ?>
+                        </div>
                         <?= $this->Form->button('Save', [
                             'aria-label' => "Save location $location->name",
                             'class' => 'btn btn-secondary',
@@ -66,17 +71,20 @@
         <?php endif; ?>
 
         <?= $this->Form->create(null, [
-            'class' => 'form-inline mb-2',
+            'class' => 'form-inline align-items-start mb-2',
             'url' => ['action' => 'addLocation', $region->id],
         ]) ?>
-        <?= $this->Form->text('name', [
-            'aria-label' => "New location in $region->name",
-            'class' => 'form-control mr-2',
-            'id' => "new-location-$region->id",
-            'maxlength' => 255,
-            'placeholder' => 'New location name',
-            'required' => true,
-        ]) ?>
+        <div class="mr-2">
+            <?= $this->Form->text('name', [
+                'aria-label' => "New location in $region->name",
+                'autocomplete' => 'off',
+                'data-autocomplete' => 'location',
+                'id' => "new-location-$region->id",
+                'maxlength' => 255,
+                'placeholder' => 'New location name',
+                'required' => true,
+            ]) ?>
+        </div>
         <?= $this->Form->button('Add location', ['class' => 'btn btn-primary']) ?>
         <?= $this->Form->end() ?>
 
@@ -93,3 +101,10 @@
         </p>
     </section>
 <?php endforeach; ?>
+
+<?php $this->Html->script('admin_regions.js', ['block' => true]); ?>
+
+<?php $this->Html->scriptBlock(
+    'new AdminRegions(' . json_encode($locationNames, JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG) . ');',
+    ['block' => true]
+); ?>
