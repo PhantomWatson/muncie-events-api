@@ -47,6 +47,15 @@ use Cake\Routing\Router;
                     </td>
                     <td class="actions">
                         <?= $this->Html->link(
+                            'Duplicate',
+                            [
+                                'controller' => 'Events',
+                                'action' => 'duplicate',
+                                'id' => $event->id,
+                            ],
+                            ['class' => 'btn btn-sm btn-secondary']
+                        ) ?>
+                        <?= $this->Html->link(
                             'Edit',
                             [
                                 'controller' => 'Events',
