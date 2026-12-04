@@ -64,9 +64,8 @@ $this->Html->css('/flatpickr/flatpickr.min.css', ['block' => true]);
 <?= $this->element('page_title') ?>
 
 <p id="posting-rules-toggler-container">
-    <span>Before continuing, please read the</span>
     <button data-target="#posting_rules" id="posting_rules_toggler" data-toggle="collapse" class="btn btn-sm btn-secondary">
-        Rules for Posting Events
+        Rules for posting events
     </button>
 </p>
 
