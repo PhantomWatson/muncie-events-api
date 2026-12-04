@@ -81,5 +81,16 @@ use Cake\Routing\Router;
 
     <?= $this->element('pagination', ['passQueryParams' => true]) ?>
 <?php else: ?>
-
+    <p>
+        You haven't contributed any events yet.
+        <br />
+        <?= $this->Html->link(
+            'Add an event',
+            [
+                'controller' => 'Events',
+                'action' => 'form',
+            ],
+            ['class' => 'btn btn-sm btn-primary']
+        ) ?>
+    </p>
 <?php endif; ?>
