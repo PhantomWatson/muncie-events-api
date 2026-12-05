@@ -22,20 +22,22 @@ use App\Model\Entity\Event;
     $tag->name
 )]) ?>
 
-<?= $this->Html->link(
-    sprintf(
-        '%s %s %s with this tag',
-        number_format($countOppositeDirection),
-        $oppositeDirection,
-        __n('event', 'events', $countOppositeDirection)
-    ),
-    [
-        'controller' => 'Events',
-        'action' => 'tag',
-        'slug' => $tag->slug,
-        'direction' => $oppositeDirection,
-    ]
-); ?>
+<p>
+    <?= $this->Html->link(
+        sprintf(
+            '%s %s %s with this tag',
+            number_format($countOppositeDirection),
+            $oppositeDirection,
+            __n('event', 'events', $countOppositeDirection)
+        ),
+        [
+            'controller' => 'Events',
+            'action' => 'tag',
+            'slug' => $tag->slug,
+            'direction' => $oppositeDirection,
+        ]
+    ) ?>
+</p>
 
 <?php if ($events) : ?>
     <?= $this->element('Events/accordion/wrapper', ['sortNewestFirst' => $direction == 'past']) ?>
