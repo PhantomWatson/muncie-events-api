@@ -6,6 +6,7 @@ use App\Model\Entity\Tag;
 use App\Model\Table\EventsTable;
 use Cake\Core\Configure;
 use Cake\I18n\FrozenTime;
+use Cake\ORM\ResultSet;
 use Cake\ORM\TableRegistry;
 use Cake\Routing\Router;
 use Cake\View\Helper;
@@ -132,11 +133,14 @@ class NavHelper extends Helper
     }
 
     /**
-     * Returns an array of location slugs => names
+     * Returns an array of locations and regions with upcoming events and the URLs to view them
      *
-     * @return list<array{location: string, url: string}>
+     * @return array{
+     *     locations: list<array{location: string, url: string}>,
+     *     regions: list<array{region: string, url: string}>
+     * }
      */
-    public function getLocations()
+    public function getLocationsAndRegionsWithUpcomingEvents()
     {
         $eventsTable = TableRegistry::getTableLocator()->get('Events');
 
@@ -152,7 +156,7 @@ class NavHelper extends Helper
         usort($locations, function ($a, $b) {
             return strcasecmp(
                 preg_replace('/^the /i', '', $a['location']),
-                preg_replace('/^the /i', '', $b['location'])
+                preg_replace('/^the /i', '', $b['location']),
             );
         });
 
@@ -174,7 +178,25 @@ class NavHelper extends Helper
                 ]);
         }
 
-        return $locations;
+        $tagsTable = TableRegistry::getTableLocator()->get('Tags');
+        /** @var ResultSet<Tag> $results */
+        $results = $tagsTable->find('regionsWithUpcomingEvents')->all();
+        $regions = [];
+        /** @var Tag $result */
+        foreach ($results as $result) {
+            $regions[] = [
+                'region' => ucwords($result->name),
+                'url' => Router::url([
+                    'plugin' => false,
+                    'prefix' => false,
+                    'controller' => 'Regions',
+                    'action' => 'view',
+                    $result->slug
+                ]),
+            ];
+        }
+
+        return compact('locations', 'regions');
     }
 
     /**
@@ -216,7 +238,7 @@ class NavHelper extends Helper
             $category->upcomingEventsTitle = sprintf(
                 '%s upcoming %s',
                 $category->count,
-                __n('event', 'events', $category->count)
+                __n('event', 'events', $category->count),
             );
         }
 

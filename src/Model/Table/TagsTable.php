@@ -266,4 +266,15 @@ class TagsTable extends Table
                 ]
             ]);
     }
+
+    public function findRegionsWithUpcomingEvents(SelectQuery $query): SelectQuery
+    {
+        return $query
+            ->where(['Tags.is_region' => true])
+            ->matching('Events', function (SelectQuery $q) {
+                return $q
+                    ->find('published')
+                    ->find('upcoming');
+            });
+    }
 }

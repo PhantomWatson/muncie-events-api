@@ -11,7 +11,7 @@ use App\Model\Table\UsersTable;
 use App\View\AppView;
 
 $this->Html->scriptBlock('setupSidebar();', ['block' => true]);
-$locations = $this->Nav->getLocations();
+$locations = $this->Nav->getLocationsAndRegionsWithUpcomingEvents();
 $tags = $this->Nav->getUpcomingTags();
 $categories = $this->Nav->getCategories();
 ?>
@@ -129,7 +129,7 @@ $categories = $this->Nav->getCategories();
         <h2>
             Locations
         </h2>
-        <?php if ($locations) : ?>
+        <?php if ($locations['locations'] || $locations['regions']) : ?>
             Browse upcoming events at...
             <form id="sidebar_select_location">
                 <label class="sr-only" for="sidebar-locations">
@@ -139,11 +139,28 @@ $categories = $this->Nav->getCategories();
                     <option value="">
                         Select a location...
                     </option>
-                    <?php foreach ($locations as $location) : ?>
-                        <option value="<?= $location['url'] ?>">
-                            <?= $location['location'] ?>
-                        </option>
-                    <?php endforeach; ?>
+
+                    <?php if ($locations['regions']) : ?>
+                        <?php if ($locations['locations']) : ?>
+                            <optgroup label="Regions">
+                        <?php endif; ?>
+                        <?php foreach ($locations['regions'] as $region) : ?>
+                            <option value="<?= $region['url'] ?>">
+                                <?= $region['region'] ?>
+                            </option>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+
+                    <?php if ($locations['locations']) : ?>
+                        <?php if ($locations['regions']) : ?>
+                            <optgroup label="Locations">
+                        <?php endif; ?>
+                        <?php foreach ($locations['locations'] as $location) : ?>
+                            <option value="<?= $location['url'] ?>">
+                                <?= $location['location'] ?>
+                            </option>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
                 </select>
             </form>
         <?php endif; ?>
