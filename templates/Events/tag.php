@@ -1,7 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var Event[] $events
+ * @var \Cake\Datasource\Paging\PaginatedResultSet<int, \App\Model\Entity\Event> $events
  * @var int $count
  * @var int $countOppositeDirection
  * @var string $direction
@@ -39,7 +39,7 @@ use App\Model\Entity\Event;
     ) ?>
 </p>
 
-<?php if ($events) : ?>
+<?php if ($events->count() > 0) : ?>
     <?= $this->element('Events/accordion/wrapper', ['sortNewestFirst' => $direction == 'past']) ?>
     <?= $this->element('pagination', ['passQueryParams' => true]) ?>
 <?php else : ?>
