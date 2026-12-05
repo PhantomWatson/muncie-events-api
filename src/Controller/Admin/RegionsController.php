@@ -140,30 +140,6 @@ class RegionsController extends AdminController
     }
 
     /**
-     * Renames a location in every region that includes it
-     *
-     * @param string $id Location ID
-     * @return \Cake\Http\Response|null
-     */
-    public function editLocation(string $id): ?Response
-    {
-        $this->request->allowMethod(['patch', 'post', 'put']);
-
-        $locationsTable = $this->fetchTable('Locations');
-        $location = $locationsTable->patchEntity(
-            $locationsTable->get($id),
-            ['name' => trim((string)$this->request->getData('name'))],
-        );
-        if ($locationsTable->save($location)) {
-            $this->Flash->success("Location \"$location->name\" updated.");
-        } else {
-            $this->flashSaveErrors('The location could not be updated.', $location);
-        }
-
-        return $this->redirect(['action' => 'index']);
-    }
-
-    /**
      * Removes a location from a region, deleting the location if no other region includes it
      *
      * @param string $tagId Tag ID of the region

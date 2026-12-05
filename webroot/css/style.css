@@ -6621,6 +6621,13 @@ table.feeds tbody td:last-child {
   vertical-align: top;
   width: 50%;
 }
+.admin-regions .submit {
+  margin-bottom: 0;
+}
+.admin-regions div.delete {
+  margin: 0;
+  text-align: right;
+}
 #sidebar {
   float: right;
   padding-right: 10px;
