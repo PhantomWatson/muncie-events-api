@@ -9,6 +9,11 @@
 
 <?= $this->element('page_title') ?>
 
+<p>
+    After creating a region or adding a location to it, run <code>bin/cake add_region_tags --all</code> in the command line to
+    update qualifying events.
+</p>
+
 <fieldset class="admin-regions">
     <legend>
         <h2>Add a region</h2>
@@ -36,7 +41,7 @@
         <legend>
             <h2>
                 <a href="<?= $region->region_url ?>">
-                    <?= ucwords($region->name) ?>
+                    <?= $region->region_name ?>
                 </a>
             </h2>
         </legend>
@@ -58,7 +63,7 @@
                                     'confirm' => sprintf(
                                         'Delete the location "%s" from %s?',
                                         $location->name,
-                                        ucwords($region->name)
+                                        $region->region_name,
                                     ),
                                 ]
                             ) ?>

@@ -40,7 +40,7 @@ class RegionsController extends AppController
                 ]
             ]),
             'oppositeDirection' => $oppositeDirection,
-            'pageTitle' => ucwords($region->name),
+            'pageTitle' => $region->region_name,
             'region' => $region,
         ]);
     }
