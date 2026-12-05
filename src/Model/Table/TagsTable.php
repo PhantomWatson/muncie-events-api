@@ -3,14 +3,11 @@ namespace App\Model\Table;
 
 use App\Model\Entity\Tag;
 use Cake\Database\Expression\QueryExpression;
-use Cake\Datasource\EntityInterface;
 use Cake\Datasource\Exception\RecordNotFoundException;
-use Cake\ORM\Association\BelongsTo;
-use Cake\ORM\Association\BelongsToMany;
-use Cake\ORM\Association\HasMany;
+use Cake\Http\Exception\InternalErrorException;
 use Cake\ORM\Behavior\TimestampBehavior;
 use Cake\ORM\Behavior\TreeBehavior;
-use Cake\ORM\Query;
+use Cake\ORM\Query\SelectQuery;
 use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
 use Cake\Validation\Validator;
@@ -30,8 +27,8 @@ use Cake\Validation\Validator;
  * @method \App\Model\Entity\Tag|false save(\Cake\Datasource\EntityInterface $entity, array $options = [])
  * @method \App\Model\Entity\Tag patchEntity(\Cake\Datasource\EntityInterface $entity, array $data, array $options = [])
  * @method \App\Model\Entity\Tag[] patchEntities(iterable $entities, array $data, array $options = [])
- * @method \App\Model\Entity\Tag findOrCreate(\Cake\ORM\Query\SelectQuery|callable|array $search, ?callable $callback = null, array $options = [])
- * @method \Cake\ORM\Query\SelectQuery findByName($name)
+ * @method \App\Model\Entity\Tag findOrCreate(SelectQuery|callable|array $search, ?callable $callback = null, array $options = [])
+ * @method SelectQuery findByName($name)
  *
  * @mixin TimestampBehavior
  * @mixin TreeBehavior
@@ -216,7 +213,7 @@ class TagsTable extends Table
             })
             ->select(['Tags.id'])
             ->contain([
-                'Events' => function (\Cake\ORM\Query\SelectQuery $q) use ($categoryFilter, $locationFilter) {
+                'Events' => function (SelectQuery $q) use ($categoryFilter, $locationFilter) {
                     $q
                         ->find('published')
                         ->select(['Events.id']);
@@ -250,5 +247,23 @@ class TagsTable extends Table
         }
 
         return $eventIds;
+    }
+
+    public function findRegion(SelectQuery $query, array $options): SelectQuery
+    {
+        if (!array_key_exists('regionId', $options)) {
+            throw new InternalErrorException("\$options['regionId'] unspecified");
+        }
+
+        return $query
+            ->where([
+                'Tags.id' => $options['regionId'],
+                'Tags.is_region' => true,
+            ])
+            ->contain([
+                'Locations' => [
+                    'sort' => ['Locations.name' => 'ASC']
+                ]
+            ]);
     }
 }

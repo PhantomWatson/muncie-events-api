@@ -35,7 +35,9 @@
     <fieldset class="admin-regions">
         <legend>
             <h2>
-                <?= ucwords($region->name) ?>
+                <a href="<?= $region->region_url ?>">
+                    <?= ucwords($region->name) ?>
+                </a>
             </h2>
         </legend>
 

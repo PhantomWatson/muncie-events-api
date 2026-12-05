@@ -311,6 +311,33 @@ class EventsTable extends Table
     }
 
     /**
+     * Limits the query to events with the tags, specified by ID
+     *
+     * Allows 'tags' to be null, which leaves the query unaffected
+     *
+     * @param \Cake\ORM\Query\SelectQuery $query Query
+     * @param array $options Array of options, with 'tags' expected
+     * @return $this|\Cake\ORM\Query\SelectQuery
+     * @throws InternalErrorException
+     * @throws BadRequestException
+     */
+    public function findWithTagId(\Cake\ORM\Query\SelectQuery $query, array $options)
+    {
+        if (!array_key_exists('tagId', $options)) {
+            throw new InternalErrorException("\$options['tagId'] unspecified");
+        }
+
+        $tagId = (int)$options['tagId'];
+        if (empty($tagId)) {
+            return $query;
+        }
+
+        return $query
+            ->leftJoinWith('Tags')
+            ->where(['Tags.id' => $tagId]);
+    }
+
+    /**
      * Limits the query to events in the specified category
      *
      * @param \Cake\ORM\Query\SelectQuery $query Query
