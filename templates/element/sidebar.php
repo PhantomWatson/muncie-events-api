@@ -135,12 +135,12 @@ $categories = $this->Nav->getCategories();
                 <label class="sr-only" for="sidebar-locations">
                     Select a location
                 </label>
-                <select class='form-control' name="locations" id="sidebar-locations">
+                <select class="form-control" name="locations" id="sidebar-locations">
                     <option value="">
                         Select a location...
                     </option>
                     <?php foreach ($locations as $location) : ?>
-                        <option value="<?= $location['location_slug'] ?>">
+                        <option value="<?= $location['url'] ?>">
                             <?= $location['location'] ?>
                         </option>
                     <?php endforeach; ?>

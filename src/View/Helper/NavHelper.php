@@ -1,6 +1,7 @@
 <?php
 namespace App\View\Helper;
 
+use App\Model\Entity\Event;
 use App\Model\Entity\Tag;
 use App\Model\Table\EventsTable;
 use Cake\Core\Configure;
@@ -55,7 +56,7 @@ class NavHelper extends Helper
         $results = $eventsTable->getPopulatedDates();
         $populated = [];
         foreach ($results as $result) {
-            list($year, $month, $day) = explode('-', $result);
+            [$year, $month, $day] = explode('-', $result);
             $populated["$month-$year"][] = $day;
         }
 
@@ -108,7 +109,7 @@ class NavHelper extends Helper
                 continue;
             }
 
-            list($year, $month, $day) = explode('-', $date);
+            [$year, $month, $day] = explode('-', $date);
             $dayLinks[] = [
                 'label' => date('D, M j', strtotime($date)),
                 'url' => Router::url([
@@ -133,7 +134,7 @@ class NavHelper extends Helper
     /**
      * Returns an array of location slugs => names
      *
-     * @return array
+     * @return list<array{location: string, url: string}>
      */
     public function getLocations()
     {
@@ -154,6 +155,24 @@ class NavHelper extends Helper
                 preg_replace('/^the /i', '', $b['location'])
             );
         });
+
+        foreach ($locations as &$location) {
+            $location['url'] = $location['location'] == Event::VIRTUAL_LOCATION
+                ? Router::url([
+                    'plugin' => false,
+                    'prefix' => false,
+                    'controller' => 'Events',
+                    'action' => 'location',
+                    'location' => Event::VIRTUAL_LOCATION_SLUG,
+                ])
+                : Router::url([
+                    'plugin' => false,
+                    'prefix' => false,
+                    'controller' => 'Events',
+                    'action' => 'location',
+                    $location['location_slug'],
+                ]);
+        }
 
         return $locations;
     }

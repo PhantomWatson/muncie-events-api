@@ -127,12 +127,7 @@ function setupSidebar() {
     const locations = document.getElementById('sidebar-locations');
     locations.selectedIndex = 0;
     locations.addEventListener('change', (event) => {
-        const locationName = event.target.value;
-        if (locationName === 'Virtual Event') {
-            window.location.href = '/virtual';
-        } else if (locationName !== '') {
-            window.location.href = '/location/' + encodeURIComponent(locationName);
-        }
+        window.location.href = event.target.value;
     });
 }
 
