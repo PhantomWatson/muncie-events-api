@@ -151,13 +151,6 @@ return function (RouteBuilder $routes): void {
         $routes->redirect('/api/docs', $apiDocs);
         $routes->redirect('/docs', $apiDocs);
 
-        // Regions
-        $routes->connect(
-            "/region/{slug}/{direction}",
-            ['controller' => 'Regions', 'action' => 'view'],
-            ['pass' => ['slug', 'direction']]
-        );
-
         // Tags
         $routes->connect(
             "/tag/{slug}/{direction}",
