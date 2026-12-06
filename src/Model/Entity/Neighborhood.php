@@ -11,7 +11,8 @@ use Cake\Routing\Router;
  * @property string $name
  * @property string $search_name A normalized name used to match an API-returned neighborhood name to a neighborhood
  * @property string $slug
- * @property string $url Virtual
+ * @property string|null $url The URL of this neighborhood's own website, if it has one
+ * @property string $page_url Virtual: the URL of this neighborhood's page on this site
  *
  * @property \App\Model\Entity\Location[] $locations
  */
@@ -21,6 +22,7 @@ class Neighborhood extends Entity
         'name' => true,
         'search_name' => true,
         'slug' => true,
+        'url' => true,
         'locations' => true,
     ];
 
@@ -32,12 +34,17 @@ class Neighborhood extends Entity
      */
     protected function _setName(string $name): string
     {
-        $this->search_name = preg_replace('/[^a-z]/', '', mb_strtolower($name));
+        $this->search_name = self::getSearchName($name);
         $this->slug = Event::getLocationSlug($name);
         return $name;
     }
 
-    protected function _getUrl(): string
+    public static function getSearchName(string $name): string
+    {
+        return preg_replace('/[^a-z]/', '', mb_strtolower($name));
+    }
+
+    protected function _getPageUrl(): string
     {
         return Router::url(
             [
