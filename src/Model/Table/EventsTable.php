@@ -8,13 +8,13 @@ use Cake\Core\Configure;
 use Cake\Database\Expression\QueryExpression;
 use Cake\Http\Exception\BadRequestException;
 use Cake\Http\Exception\InternalErrorException;
+use Cake\I18n\DateTime;
 use Cake\ORM\Behavior\TimestampBehavior;
 use Cake\ORM\Query\SelectQuery;
 use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
 use Cake\Utility\Hash;
 use Cake\Validation\Validator;
-use Search\Model\Behavior\SearchBehavior;
 
 /**
  * Events Model
@@ -31,7 +31,7 @@ use Search\Model\Behavior\SearchBehavior;
  * @method \App\Model\Entity\Event|false save(\Cake\Datasource\EntityInterface $entity, array $options = [])
  * @method \App\Model\Entity\Event patchEntity(\Cake\Datasource\EntityInterface $entity, array $data, array $options = [])
  * @method \App\Model\Entity\Event[] patchEntities(iterable $entities, array $data, array $options = [])
- * @method \App\Model\Entity\Event findOrCreate(\Cake\ORM\Query\SelectQuery|callable|array $search, ?callable $callback = null, array $options = [])
+ * @method \App\Model\Entity\Event findOrCreate(SelectQuery|callable|array $search, ?callable $callback = null, array $options = [])
  *
  * @mixin TimestampBehavior
  * @mixin \Search\Model\Behavior\SearchBehavior
@@ -94,6 +94,9 @@ class EventsTable extends Table
             'foreignKey' => 'event_id',
             'targetForeignKey' => 'tag_id',
             'joinTable' => 'events_tags',
+        ]);
+        $this->belongsTo('Locations', [
+            'foreignKey' => 'location_id',
         ]);
     }
 
@@ -181,6 +184,7 @@ class EventsTable extends Table
         $rules->add($rules->existsIn(['approved_by'], 'Users'));
         $rules->add($rules->existsIn(['category_id'], 'Categories'));
         $rules->add($rules->existsIn(['series_id'], 'EventSeries'));
+        $rules->add($rules->existsIn(['location_id'], 'Locations'));
 
         return $rules;
     }
@@ -188,10 +192,10 @@ class EventsTable extends Table
     /**
      * Applies default parameters to the events query for an API call
      *
-     * @param \Cake\ORM\Query\SelectQuery $query Query
-     * @return \Cake\ORM\Query\SelectQuery
+     * @param SelectQuery $query Query
+     * @return SelectQuery
      */
-    public function findForApi(\Cake\ORM\Query\SelectQuery $query)
+    public function findForApi(SelectQuery $query)
     {
         $query
             ->find('published')
@@ -203,10 +207,10 @@ class EventsTable extends Table
     /**
      * Modifies a query to only return published events
      *
-     * @param \Cake\ORM\Query\SelectQuery $query Query
-     * @return \Cake\ORM\Query\SelectQuery
+     * @param SelectQuery $query Query
+     * @return SelectQuery
      */
-    public function findPublished(\Cake\ORM\Query\SelectQuery $query)
+    public function findPublished(SelectQuery $query)
     {
         $query->where(['Events.published' => true]);
 
@@ -216,13 +220,13 @@ class EventsTable extends Table
     /**
      * Limits the query to events on or after the specified date
      *
-     * @param \Cake\ORM\Query\SelectQuery $query Query
+     * @param SelectQuery $query Query
      * @param array $options Array of options, with 'date' expected
-     * @return $this|\Cake\ORM\Query\SelectQuery
+     * @return $this|SelectQuery
      * @throws InternalErrorException
      * @throws BadRequestException
      */
-    public function findStartingOn(\Cake\ORM\Query\SelectQuery $query, array $options)
+    public function findStartingOn(SelectQuery $query, array $options)
     {
         if (!array_key_exists('date', $options)) {
             throw new InternalErrorException("\$options['date'] unspecified");
@@ -245,13 +249,13 @@ class EventsTable extends Table
      *
      * Allows 'date' to be null, which leaves the query unaffected
      *
-     * @param \Cake\ORM\Query\SelectQuery $query Query
+     * @param SelectQuery $query Query
      * @param array $options Array of options, with 'date' expected
-     * @return $this|\Cake\ORM\Query\SelectQuery
+     * @return $this|SelectQuery
      * @throws InternalErrorException
      * @throws BadRequestException
      */
-    public function findEndingOn(\Cake\ORM\Query\SelectQuery $query, array $options)
+    public function findEndingOn(SelectQuery $query, array $options)
     {
         if (!array_key_exists('date', $options)) {
             throw new InternalErrorException("\$options['date'] unspecified");
@@ -278,13 +282,13 @@ class EventsTable extends Table
      *
      * Allows 'tags' to be null, which leaves the query unaffected
      *
-     * @param \Cake\ORM\Query\SelectQuery $query Query
+     * @param SelectQuery $query Query
      * @param array $options Array of options, with 'tags' expected
-     * @return $this|\Cake\ORM\Query\SelectQuery
+     * @return $this|SelectQuery
      * @throws InternalErrorException
      * @throws BadRequestException
      */
-    public function findTagged(\Cake\ORM\Query\SelectQuery $query, array $options)
+    public function findTagged(SelectQuery $query, array $options)
     {
         if (!array_key_exists('tags', $options)) {
             throw new InternalErrorException("\$options['tags'] unspecified");
@@ -315,13 +319,13 @@ class EventsTable extends Table
      *
      * Allows 'tags' to be null, which leaves the query unaffected
      *
-     * @param \Cake\ORM\Query\SelectQuery $query Query
+     * @param SelectQuery $query Query
      * @param array $options Array of options, with 'tags' expected
-     * @return $this|\Cake\ORM\Query\SelectQuery
+     * @return $this|SelectQuery
      * @throws InternalErrorException
      * @throws BadRequestException
      */
-    public function findWithTagId(\Cake\ORM\Query\SelectQuery $query, array $options)
+    public function findWithTagId(SelectQuery $query, array $options)
     {
         if (!array_key_exists('tagId', $options)) {
             throw new InternalErrorException("\$options['tagId'] unspecified");
@@ -340,13 +344,13 @@ class EventsTable extends Table
     /**
      * Limits the query to events in the specified category
      *
-     * @param \Cake\ORM\Query\SelectQuery $query Query
+     * @param SelectQuery $query Query
      * @param array $options Array of options, with 'categoryId' expected
-     * @return $this|\Cake\ORM\Query\SelectQuery
+     * @return $this|SelectQuery
      * @throws InternalErrorException
      * @throws BadRequestException
      */
-    public function findInCategory(\Cake\ORM\Query\SelectQuery $query, array $options)
+    public function findInCategory(SelectQuery $query, array $options)
     {
         if (!array_key_exists('categoryId', $options)) {
             throw new InternalErrorException("\$options['categoryId'] unspecified");
@@ -363,19 +367,19 @@ class EventsTable extends Table
     /**
      * Limits the query to events on or after today's date
      *
-     * @param \Cake\ORM\Query\SelectQuery $query Query
-     * @return $this|\Cake\ORM\Query\SelectQuery
+     * @param SelectQuery $query Query
+     * @return $this|SelectQuery
      * @throws InternalErrorException
      * @throws BadRequestException
      */
-    public function findUpcoming(\Cake\ORM\Query\SelectQuery $query)
+    public function findUpcoming(SelectQuery $query)
     {
         return $query
             ->where([
                 function (QueryExpression $exp) {
                     $timezone = Configure::read('localTimezone');
 
-                    return $exp->gte('date', (new \Cake\I18n\DateTime('now', $timezone))->format('Y-m-d'));
+                    return $exp->gte('Events.date', new DateTime('now', $timezone)->format('Y-m-d'));
                 },
             ]);
     }
@@ -383,19 +387,19 @@ class EventsTable extends Table
     /**
      * Limits the query to events before today's date
      *
-     * @param \Cake\ORM\Query\SelectQuery $query Query
-     * @return $this|\Cake\ORM\Query\SelectQuery
+     * @param SelectQuery $query Query
+     * @return $this|SelectQuery
      * @throws InternalErrorException
      * @throws BadRequestException
      */
-    public function findPast(\Cake\ORM\Query\SelectQuery $query)
+    public function findPast(SelectQuery $query)
     {
         return $query
             ->where([
                 function (QueryExpression $exp) {
                     $timezone = Configure::read('localTimezone');
 
-                    return $exp->lt('date', (new \Cake\I18n\DateTime('now', $timezone))->format('Y-m-d'));
+                    return $exp->lt('date', (new DateTime('now', $timezone))->format('Y-m-d'));
                 },
             ]);
     }
@@ -406,11 +410,11 @@ class EventsTable extends Table
      * Orders with increasing dates and times by default, but ['direction' => 'DESC'] will sort by decreasing dates and
      * increasing times (such as when viewing past events from the most recent to the most... uh... past. Most past.
      *
-     * @param \Cake\ORM\Query\SelectQuery $query Query
+     * @param SelectQuery $query Query
      * @param array $options Array of options, notably 'direction'
-     * @return \Cake\ORM\Query\SelectQuery
+     * @return SelectQuery
      */
-    public function findOrdered(\Cake\ORM\Query\SelectQuery $query, array $options)
+    public function findOrdered(SelectQuery $query, array $options)
     {
         $direction = $options['direction'] ?? 'ASC';
         if (!in_array(strtoupper($direction), ['ASC', 'DESC'])) {
@@ -477,12 +481,12 @@ class EventsTable extends Table
     /**
      * Limits a query to events in a specified month
      *
-     * @param \Cake\ORM\Query\SelectQuery $query Query object
+     * @param SelectQuery $query Query object
      * @param array $options Options array
-     * @return \Cake\ORM\Query\SelectQuery
+     * @return SelectQuery
      * @throws InternalErrorException
      */
-    public function findInMonth(\Cake\ORM\Query\SelectQuery $query, $options)
+    public function findInMonth(SelectQuery $query, $options)
     {
         if (!isset($options['month'])) {
             throw new InternalErrorException('Month parameter missing');
@@ -506,10 +510,10 @@ class EventsTable extends Table
     /**
      * Returns a query modified to contain() all models that the Event model is associated with
      *
-     * @param \Cake\ORM\Query\SelectQuery $query Query object
-     * @return \Cake\ORM\Query\SelectQuery
+     * @param SelectQuery $query Query object
+     * @return SelectQuery
      */
-    public function findWithAllAssociated(\Cake\ORM\Query\SelectQuery $query)
+    public function findWithAllAssociated(SelectQuery $query)
     {
         return $query
             ->contain([
@@ -524,19 +528,19 @@ class EventsTable extends Table
     /**
      * Returns a query to collect the information needed for the event moderation page
      *
-     * @param \Cake\ORM\Query\SelectQuery $query Query object
-     * @return \Cake\ORM\Query\SelectQuery
+     * @param SelectQuery $query Query object
+     * @return SelectQuery
      */
-    public function findForModeration(\Cake\ORM\Query\SelectQuery $query)
+    public function findForModeration(SelectQuery $query)
     {
         return $query
             ->find('withAllAssociated')
             ->contain([
-                'EventSeries' => function (\Cake\ORM\Query\SelectQuery $q) {
+                'EventSeries' => function (SelectQuery $q) {
                     return $q
                         ->select(['id', 'title'])
                         ->contain([
-                            'Events' => function (\Cake\ORM\Query\SelectQuery $q) {
+                            'Events' => function (SelectQuery $q) {
                                 return $q->select(['id', 'series_id']);
                             },
                         ]);
@@ -627,12 +631,12 @@ class EventsTable extends Table
      * uniqueness. For example, /locations/i-m-foo would look for events at locations called "I'm Foo", "I-M Foo",
      * and "i m foo".
      *
-     * @param \Cake\ORM\Query\SelectQuery $query Query
+     * @param SelectQuery $query Query
      * @param array $options Array of options, with 'location' expected
-     * @return \Cake\ORM\Query\SelectQuery
+     * @return SelectQuery
      * @throws \Cake\Http\Exception\InternalErrorException
      */
-    public function findAtLocation(\Cake\ORM\Query\SelectQuery $query, array $options)
+    public function findAtLocation(SelectQuery $query, array $options)
     {
         if (!array_key_exists('location', $options) && !array_key_exists('location_slug', $options)) {
             throw new InternalErrorException('Either \'location\' or \'location_slug\' must be specified');
@@ -733,12 +737,12 @@ class EventsTable extends Table
      * Takes a 'q' search term and modifies the query to return events with searchable fields or associated models
      * containing that term, which could be in a title, description, or tag.
      *
-     * @param \Cake\ORM\Query\SelectQuery $query Query
+     * @param SelectQuery $query Query
      * @param array $options Array of options, with 'q' expected
-     * @return \Cake\ORM\Query\SelectQuery
+     * @return SelectQuery
      * @throws \Cake\Http\Exception\InternalErrorException
      */
-    public function findBySearchableFields(\Cake\ORM\Query\SelectQuery $query, array $options)
+    public function findBySearchableFields(SelectQuery $query, array $options)
     {
         if (!array_key_exists('q', $options)) {
             throw new InternalErrorException('\'q\' search term not provided');
@@ -770,7 +774,7 @@ class EventsTable extends Table
      *
      * @param string $searchTerm An arbitrary string to search for
      * @param string $direction Either 'upcoming', 'past', or 'all' (ignored) expected
-     * @return \Cake\ORM\Query\SelectQuery
+     * @return SelectQuery
      */
     public function getSearchResultsQuery($searchTerm, $direction)
     {
@@ -815,19 +819,19 @@ class EventsTable extends Table
     /**
      * forFeedWidget custom finder
      *
-     * @param \Cake\ORM\Query\SelectQuery $query Query
+     * @param SelectQuery $query Query
      * @param array $options 'filters' required, 'startDate' optional, in YYYY-MM-DD format
-     * @return \Cake\ORM\Query\SelectQuery
+     * @return SelectQuery
      * @throws \Cake\Http\Exception\InternalErrorException
      */
-    public function findForFeedWidget(\Cake\ORM\Query\SelectQuery $query, $options)
+    public function findForFeedWidget(SelectQuery $query, $options)
     {
         if (!isset($options['filters'])) {
             throw new InternalErrorException('filters not passed to find(\'forFeedWidget\')');
         }
 
         $timezone = Configure::read('localTimezone');
-        $defaultStartDate = (new \Cake\I18n\DateTime('now', $timezone))->format('Y-m-d');
+        $defaultStartDate = (new DateTime('now', $timezone))->format('Y-m-d');
         $startDate = $options['startDate'] ?? $defaultStartDate;
         $filters = $options['filters'];
         $datesPerPage = 7;
@@ -853,7 +857,7 @@ class EventsTable extends Table
                 return $exp->in('date', $dates);
             })
             ->contain([
-                'Categories' => function (\Cake\ORM\Query\SelectQuery $q) {
+                'Categories' => function (SelectQuery $q) {
                     return $q->select(['id', 'name', 'slug']);
                 },
                 'Images',
@@ -892,12 +896,12 @@ class EventsTable extends Table
     /**
      * Modifies a query to apply $options['filters'] to it
      *
-     * @param \Cake\ORM\Query\SelectQuery $query Query
+     * @param SelectQuery $query Query
      * @param array $options 'filters' required
-     * @return \Cake\ORM\Query\SelectQuery
+     * @return SelectQuery
      * @throws \Cake\Http\Exception\InternalErrorException
      */
-    public function findFilteredForWidget(\Cake\ORM\Query\SelectQuery $query, $options)
+    public function findFilteredForWidget(SelectQuery $query, $options)
     {
         $filters = $options['filters'];
         $categoryFilter = $filters['category'] ?? null;
@@ -955,12 +959,12 @@ class EventsTable extends Table
     /**
      * forMonthWidget custom finder
      *
-     * @param \Cake\ORM\Query\SelectQuery $query Query
+     * @param SelectQuery $query Query
      * @param array $options 'filters', 'year', and 'month required
-     * @return \Cake\ORM\Query\SelectQuery
+     * @return SelectQuery
      * @throws \Cake\Http\Exception\InternalErrorException
      */
-    public function findForMonthWidget(\Cake\ORM\Query\SelectQuery $query, $options)
+    public function findForMonthWidget(SelectQuery $query, $options)
     {
         foreach (['filters', 'year', 'month'] as $requiredParam) {
             if (!isset($options[$requiredParam])) {
@@ -984,7 +988,7 @@ class EventsTable extends Table
                 'time_start',
             ])
             ->contain([
-                'Categories' => function (\Cake\ORM\Query\SelectQuery $q) {
+                'Categories' => function (SelectQuery $q) {
                     return $q->select(['id', 'name', 'slug']);
                 },
             ]);
@@ -995,14 +999,14 @@ class EventsTable extends Table
     /**
      * Modifies a query to only return events taking place today and in the six days that follow
      *
-     * @param \Cake\ORM\Query\SelectQuery $query Query
-     * @return \Cake\ORM\Query\SelectQuery
+     * @param SelectQuery $query Query
+     * @return SelectQuery
      */
-    public function findUpcomingWeek(\Cake\ORM\Query\SelectQuery $query)
+    public function findUpcomingWeek(SelectQuery $query)
     {
         $timezone = Configure::read('localTimezone');
-        $startingDate = (new \Cake\I18n\DateTime('now', $timezone))->format('Y-m-d');
-        $endingDate = (new \Cake\I18n\DateTime('now + 6 days', $timezone))->format('Y-m-d');
+        $startingDate = (new DateTime('now', $timezone))->format('Y-m-d');
+        $endingDate = (new DateTime('now + 6 days', $timezone))->format('Y-m-d');
 
         $query
             ->find('startingOn', date: $startingDate)
@@ -1014,13 +1018,13 @@ class EventsTable extends Table
     /**
      * Limits the query to events on the specified date
      *
-     * @param \Cake\ORM\Query\SelectQuery $query Query
+     * @param SelectQuery $query Query
      * @param array $options Array of options, with 'date' expected
-     * @return $this|\Cake\ORM\Query\SelectQuery
+     * @return $this|SelectQuery
      * @throws InternalErrorException
      * @throws BadRequestException
      */
-    public function findOn(\Cake\ORM\Query\SelectQuery $query, array $options)
+    public function findOn(SelectQuery $query, array $options)
     {
         return $query
             ->find('startingOn', date: $options['date'])

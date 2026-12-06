@@ -51,6 +51,7 @@ use function Cake\Core\h;
  * @property string $google_cal_time_end
  * @property \Cake\I18n\DateTime $created_local
  * @property \Cake\I18n\DateTime $modified_local
+ * @property int|null $location_id
  *
  * @property \App\Model\Entity\User|null $user
  * @property \App\Model\Entity\Category $category

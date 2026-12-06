@@ -35,6 +35,9 @@ class LocationsTable extends Table
         $this->belongsTo('Neighborhoods', [
             'foreignKey' => 'neighborhood_id',
         ]);
+        $this->hasMany('Events', [
+            'foreignKey' => 'location_id',
+        ]);
     }
 
     /**
