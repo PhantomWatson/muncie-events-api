@@ -1,14 +1,18 @@
 <?php
 namespace App\Model\Table;
 
+use ArrayObject;
+use Cake\Datasource\EntityInterface;
+use Cake\Event\EventInterface;
 use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
+use Cake\Utility\Text;
 use Cake\Validation\Validator;
 
 /**
  * Locations Model
  *
- * @property \App\Model\Table\TagsTable&\Cake\ORM\Association\BelongsToMany $Tags
+ * @property \App\Model\Table\NeighborhoodsTable&\Cake\ORM\Association\BelongsTo $Neighborhoods
  */
 class LocationsTable extends Table
 {
@@ -26,10 +30,10 @@ class LocationsTable extends Table
         $this->setDisplayField('name');
         $this->setPrimaryKey('id');
 
-        $this->belongsToMany('Tags', [
-            'foreignKey' => 'location_id',
-            'targetForeignKey' => 'tag_id',
-            'through' => 'LocationsTags',
+        $this->addBehavior('Timestamp');
+
+        $this->belongsTo('Neighborhoods', [
+            'foreignKey' => 'neighborhood_id',
         ]);
     }
 
@@ -47,6 +51,12 @@ class LocationsTable extends Table
             ->requirePresence('name', 'create')
             ->notEmptyString('name', 'Location name cannot be blank.');
 
+        $validator
+            ->scalar('slug')
+            ->maxLength('slug', 255, 'Location slugs cannot be longer than 255 characters.')
+            ->requirePresence('slug', 'create')
+            ->notEmptyString('slug', 'Location slug cannot be blank.');
+
         return $validator;
     }
 
@@ -62,6 +72,8 @@ class LocationsTable extends Table
             'errorField' => 'name',
             'message' => 'There is already another location with that name.',
         ]);
+
+        $rules->add($rules->existsIn(['neighborhood_id'], 'Neighborhoods'));
 
         return $rules;
     }

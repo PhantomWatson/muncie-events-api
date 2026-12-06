@@ -8,12 +8,37 @@ use Cake\ORM\Entity;
  *
  * @property int $id
  * @property string $name
+ * @property string $slug
+ * @property string|null $address
+ * @property int|null $neighborhood_id
+ * @property bool $autosuggest
+ * @property \Cake\I18n\DateTime|null $created
+ * @property \Cake\I18n\DateTime|null $modified
  *
- * @property \App\Model\Entity\Tag[] $tags
+ * @property \App\Model\Entity\Neighborhood|null $neighborhood
  */
 class Location extends Entity
 {
     protected array $_accessible = [
         'name' => true,
+        'slug' => true,
+        'address' => true,
+        'neighborhood_id' => true,
+        'autosuggest' => true,
+        'created' => true,
+        'modified' => true,
+        'neighborhood' => true,
     ];
+
+    /**
+     * Automatically sets slug
+     *
+     * @param string $name
+     * @return string
+     */
+    protected function _setName(string $name): string
+    {
+        $this->slug = Event::getLocationSlug($name);
+        return $name;
+    }
 }
