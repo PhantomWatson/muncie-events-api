@@ -69,9 +69,9 @@ class LocationsTable extends Table
      */
     public function buildRules(RulesChecker $rules): RulesChecker
     {
-        $rules->add($rules->isUnique(['name']), [
+        $rules->add($rules->isUnique(['name', 'address']), [
             'errorField' => 'name',
-            'message' => 'There is already another location with that name.',
+            'message' => 'There is already another location with that name and address.',
         ]);
 
         $rules->add($rules->existsIn(['neighborhood_id'], 'Neighborhoods'));
