@@ -9,6 +9,8 @@
  * @var \Cake\Datasource\Paging\PaginatedResultSet<int, \App\Model\Entity\Event> $events
  */
 
+use Cake\Utility\Text;
+
 ?>
 
 <?= $this->element('Header/event_header') ?>
@@ -20,6 +22,22 @@
     $direction,
     __n('event', 'events', $count),
 )]) ?>
+
+<?php if ($neighborhood->neighborhood_aliases) : ?>
+    <p>
+        This neighborhood is also known as
+        <?= Text::toList(
+            array_map(fn ($alias) => $alias->name, $neighborhood->neighborhood_aliases)
+        ) ?>.
+    </p>
+<?php endif; ?>
+
+<?php if ($neighborhood->url) : ?>
+    <p>
+        For more information about <?= $neighborhood->name ?> Neighborhood, visit
+        <a href="<?= $neighborhood->url ?>"><?= $neighborhood->url ?></a>.
+    </p>
+<?php endif; ?>
 
 <p>
     <?= $this->Html->link(
@@ -38,13 +56,6 @@
         ]
     ) ?>
 </p>
-
-<?php if ($neighborhood->url) : ?>
-    <p class="alert alert-info">
-        For more information about <?= $neighborhood->name ?> Neighborhood, visit
-        <a href="<?= $neighborhood->url ?>"><?= $neighborhood->url ?></a>.
-    </p>
-<?php endif; ?>
 
 <?php if ($events->count() > 0) : ?>
     <?= $this->element('Events/accordion/wrapper', ['sortNewestFirst' => $direction == 'past']) ?>
