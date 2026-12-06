@@ -422,10 +422,14 @@ class Event extends Entity
      */
     public function setLocationSlug()
     {
-        $slug = str_replace('\'', '', $this->location);
+        $this->location_slug = self::getLocationSlug($this->location);
+    }
+
+    public static function getLocationSlug(string $locationName): string
+    {
+        $slug = str_replace('\'', '', $locationName);
         $slug = mb_strtolower($slug);
-        $slug = Text::slug($slug);
-        $this->location_slug = $slug;
+        return Text::slug($slug);
     }
 
     /**

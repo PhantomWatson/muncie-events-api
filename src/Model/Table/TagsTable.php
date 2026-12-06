@@ -4,7 +4,6 @@ namespace App\Model\Table;
 use App\Model\Entity\Tag;
 use Cake\Database\Expression\QueryExpression;
 use Cake\Datasource\Exception\RecordNotFoundException;
-use Cake\Http\Exception\InternalErrorException;
 use Cake\ORM\Behavior\TimestampBehavior;
 use Cake\ORM\Behavior\TreeBehavior;
 use Cake\ORM\Query\SelectQuery;
@@ -247,34 +246,5 @@ class TagsTable extends Table
         }
 
         return $eventIds;
-    }
-
-    public function findRegion(SelectQuery $query, array $options): SelectQuery
-    {
-        if (!array_key_exists('regionId', $options)) {
-            throw new InternalErrorException("\$options['regionId'] unspecified");
-        }
-
-        return $query
-            ->where([
-                'Tags.id' => $options['regionId'],
-                'Tags.is_region' => true,
-            ])
-            ->contain([
-                'Locations' => [
-                    'sort' => ['Locations.name' => 'ASC']
-                ]
-            ]);
-    }
-
-    public function findRegionsWithUpcomingEvents(SelectQuery $query): SelectQuery
-    {
-        return $query
-            ->where(['Tags.is_region' => true])
-            ->matching('Events', function (SelectQuery $q) {
-                return $q
-                    ->find('published')
-                    ->find('upcoming');
-            });
     }
 }

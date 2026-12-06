@@ -1,9 +1,7 @@
 <?php
 namespace App\Model\Entity;
 
-use Cake\I18n\FrozenTime;
 use Cake\ORM\Entity;
-use Cake\Routing\Router;
 use Cake\Utility\Text;
 
 /**
@@ -17,11 +15,8 @@ use Cake\Utility\Text;
  * @property bool $listed
  * @property bool $selectable
  * @property int|null $user_id
- * @property bool $is_region
  * @property \Cake\I18n\DateTime|null $created
  * @property string $slug
- * @property string $region_url // Virtual
- * @property string $region_name // Virtual
  *
  * @property \App\Model\Entity\Tag|null $parent_tag
  * @property \App\Model\Entity\User|null $user
@@ -68,20 +63,5 @@ class Tag extends Entity
         $slug = Text::slug($slug);
 
         return $this->id . '-' . $slug;
-    }
-
-    protected function _getRegionUrl(): string
-    {
-        return Router::url([
-            'prefix' => false,
-            'controller' => 'Regions',
-            'action' => 'view',
-            $this->slug,
-        ]);
-    }
-
-    protected function _getRegionName(): string
-    {
-        return ucwords($this->name);
     }
 }
