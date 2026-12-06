@@ -183,12 +183,15 @@ class NavHelper extends Helper
      *
      * @return list<array{neighborhood: string, url: string}>
      */
-    public function getNeighborhoodsWithUpcomingEvents()
+    public function getNeighborhoodsWithUpcomingEvents(): array
     {
         $neighborhoodsTable = TableRegistry::getTableLocator()->get('Neighborhoods');
         /** @var ResultSet<Neighborhood> $results */
         $results = $neighborhoodsTable
             ->find('withUpcomingEvents')
+            ->select(['Neighborhoods.name', 'Neighborhoods.slug'])
+            ->orderByAsc('Neighborhoods.name')
+            ->distinct(['Neighborhoods.name', 'Neighborhoods.slug'])
             ->all();
         $neighborhoods = [];
         /** @var Tag $result */
