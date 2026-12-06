@@ -1,23 +1,8 @@
 /**
- * Adds autocomplete suggestions to the tag name and location name fields on the /admin/regions page
+ * Adds autocomplete suggestions to the location name fields on the /admin/neighborhoods page
  */
-class AdminRegions {
+class AdminNeighborhoods {
     constructor(locationNames) {
-        document.querySelectorAll('[data-autocomplete="tag"]').forEach((field) => {
-            this.setupAutocomplete(field, {
-                maxResults: 10,
-                source: async (query) => {
-                    const response = await fetch(`/admin/tags/autocomplete.json?term=${encodeURIComponent(query)}`);
-                    const data = await response.json();
-
-                    return (data.tags || []).map((tag) => tag.name);
-                },
-                // The server has already filtered these results
-                searchEngine: (query, record) => record,
-                threshold: 3,
-            });
-        });
-
         document.querySelectorAll('[data-autocomplete="location"]').forEach((field) => {
             this.setupAutocomplete(field, {
                 maxResults: 6,
@@ -30,7 +15,6 @@ class AdminRegions {
     }
 
     setupAutocomplete(field, options) {
-        console.log('set up autocomplete for', field, options);
         const resultsContainerId = `${field.id}-results`;
         const hideResults = () => {
             document.getElementById(resultsContainerId).replaceChildren();

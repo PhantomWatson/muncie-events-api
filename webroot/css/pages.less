@@ -728,7 +728,20 @@ table.feeds {
     }
 }
 
-.admin-regions {
+.admin-neighborhoods {
+    .autosuggest-wrapper {
+        position: relative;
+
+        ul {
+            left: 0;
+            margin: 0;
+            padding: 0;
+            position: absolute;
+            top: 100%;
+            z-index: 10;
+        }
+    }
+
     .submit {
         margin-bottom: 0;
     }
@@ -736,5 +749,11 @@ table.feeds {
     div.delete {
         margin: 0;
         text-align: right;
+    }
+
+    form {
+        > div {
+            padding: 0;
+        }
     }
 }

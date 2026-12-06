@@ -34,9 +34,9 @@ $categories = $this->Nav->getCategories();
                     <?php endif; ?>
                 </li>
                 <li>
-                    <?= $this->Html->link('Manage Regions', [
+                    <?= $this->Html->link('Manage Neighborhoods', [
                         'action' => 'index',
-                        'controller' => 'Regions',
+                        'controller' => 'Neighborhoods',
                         'plugin' => false,
                         'prefix' => 'Admin',
                     ]) ?>
