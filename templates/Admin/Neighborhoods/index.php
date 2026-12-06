@@ -1,7 +1,6 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var string[] $locationNames
  * @var \App\Model\Entity\Neighborhood[] $neighborhoods
  * @var string $pageTitle
  */
@@ -102,6 +101,6 @@
 <?php $this->Html->script('admin_neighborhoods.js', ['block' => true]); ?>
 
 <?php $this->Html->scriptBlock(
-    'new AdminNeighborhoods(' . json_encode($locationNames, JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG) . ');',
+    'new AdminNeighborhoods(' . json_encode($this->Url->build('/api/v1/locations'), JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG) . ');',
     ['block' => true]
 ); ?>

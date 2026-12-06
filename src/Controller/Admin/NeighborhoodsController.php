@@ -1,7 +1,6 @@
 <?php
 namespace App\Controller\Admin;
 
-use App\Model\Entity\Event;
 use App\Model\Entity\Location;
 use Cake\Datasource\EntityInterface;
 use Cake\Http\Response;
@@ -28,11 +27,7 @@ class NeighborhoodsController extends AdminController
             ->all()
             ->toList();
 
-        // Suggestions for location name fields
-        $locationNames = array_values(array_diff($this->Events->getUniqueLocationNames(), [Event::VIRTUAL_LOCATION]));
-
         $this->set([
-            'locationNames' => $locationNames,
             'neighborhoods' => $neighborhoods,
             'pageTitle' => 'Neighborhoods',
         ]);

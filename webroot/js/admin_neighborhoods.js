@@ -2,11 +2,37 @@
  * Adds autocomplete suggestions to the location name fields on the /admin/neighborhoods page
  */
 class AdminNeighborhoods {
-    constructor(locationNames) {
+    /**
+     * @param {string} locationsUrl URL of the API endpoint that lists all locations
+     */
+    constructor(locationsUrl) {
+        // Fetch the locations once and share them between every field
+        let locationNames = null;
+        const getLocationNames = () => {
+            locationNames ??= fetch(locationsUrl, {headers: {Accept: 'application/vnd.api+json'}})
+                .then((response) => {
+                    if (!response.ok) {
+                        throw new Error(`Failed to fetch locations: ${response.status}`);
+                    }
+
+                    return response.json();
+                })
+                .then((json) => json.data.map((location) => location.attributes.name))
+                .catch((error) => {
+                    // Clear the cache so that the next keystroke tries again
+                    locationNames = null;
+                    console.error(error);
+
+                    return [];
+                });
+
+            return locationNames;
+        };
+
         document.querySelectorAll('[data-autocomplete="location"]').forEach((field) => {
             this.setupAutocomplete(field, {
                 maxResults: 6,
-                source: async () => locationNames,
+                source: getLocationNames,
                 // The library's "strict" engine builds a regex from the query, which breaks on input like "("
                 searchEngine: (query, record) => record.toLowerCase().includes(query) ? record : false,
                 threshold: 2,

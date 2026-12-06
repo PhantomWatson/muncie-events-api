@@ -69,6 +69,7 @@ class ApiController extends Controller
             'Event',
             'EventSeries',
             'Image',
+            'Location',
             'MailingList',
             'Page',
             'Tag',
