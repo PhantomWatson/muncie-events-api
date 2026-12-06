@@ -56,6 +56,28 @@ class NeighborhoodsController extends AdminController
     }
 
     /**
+     * Updates a neighborhood's URL
+     *
+     * @param string $neighborhoodId Neighborhood ID
+     * @return \Cake\Http\Response|null
+     */
+    public function edit(string $neighborhoodId): ?Response
+    {
+        $this->request->allowMethod(['patch', 'post', 'put']);
+
+        $neighborhoodsTable = $this->fetchTable('Neighborhoods');
+        $neighborhood = $neighborhoodsTable->get($neighborhoodId);
+        $neighborhoodsTable->patchEntity($neighborhood, ['url' => trim((string)$this->request->getData('url'))]);
+        if ($neighborhoodsTable->save($neighborhood)) {
+            $this->Flash->success("Neighborhood \"$neighborhood->name\" updated.");
+        } else {
+            $this->flashSaveErrors('The neighborhood could not be updated.', $neighborhood);
+        }
+
+        return $this->redirect(['action' => 'index']);
+    }
+
+    /**
      * Deletes a neighborhood and its locations
      *
      * @param string $neighborhoodId Neighborhood ID

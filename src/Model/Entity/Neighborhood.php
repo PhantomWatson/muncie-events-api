@@ -12,7 +12,7 @@ use Cake\Routing\Router;
  * @property string $search_name A normalized name used to match an API-returned neighborhood name to a neighborhood
  * @property string $slug
  * @property string|null $url The URL of this neighborhood's own website, if it has one
- * @property string $page_url Virtual: the URL of this neighborhood's page on this site
+ * @property string $view_url Virtual: the URL of this neighborhood's page on this site
  *
  * @property \App\Model\Entity\Location[] $locations
  */
@@ -39,12 +39,25 @@ class Neighborhood extends Entity
         return $name;
     }
 
+    /**
+     * Trims the URL and converts a blank one to NULL
+     *
+     * @param string|null $url
+     * @return string|null
+     */
+    protected function _setUrl(?string $url): ?string
+    {
+        $url = trim((string)$url);
+
+        return $url === '' ? null : $url;
+    }
+
     public static function getSearchName(string $name): string
     {
         return preg_replace('/[^a-z]/', '', mb_strtolower($name));
     }
 
-    protected function _getPageUrl(): string
+    protected function _getViewUrl(): string
     {
         return Router::url(
             [

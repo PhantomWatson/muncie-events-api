@@ -35,11 +35,63 @@
     <fieldset class="admin-neighborhoods">
         <legend>
             <h2>
-                <a href="<?= $neighborhood->page_url ?>">
+                <a href="<?= $neighborhood->view_url ?>">
                     <?= $neighborhood->name ?>
                 </a>
             </h2>
         </legend>
+
+        <div class="row">
+            <div class="col-5">
+                <?= $this->Form->create($neighborhood, [
+                    'class' => 'form-inline align-items-start mb-2',
+                    'url' => ['action' => 'edit', $neighborhood->id],
+                ]) ?>
+                <div class="mr-2">
+                    <?= $this->Form->url('url', [
+                        'aria-label' => "Website of $neighborhood->name",
+                        'autocomplete' => 'off',
+                        'id' => "neighborhood-url-$neighborhood->id",
+                        'maxlength' => 255,
+                        'placeholder' => 'Website URL',
+                    ]) ?>
+                </div>
+                <?= $this->Form->button('Save', ['class' => 'btn btn-primary']) ?>
+                <?= $this->Form->end() ?>
+            </div>
+
+            <div class="col-5">
+                <?= $this->Form->create(null, [
+                    'class' => 'form-inline align-items-start mb-2',
+                    'url' => ['action' => 'addLocation', $neighborhood->id],
+                ]) ?>
+                <div class="autosuggest-wrapper mr-2">
+                    <?= $this->Form->text('name', [
+                        'aria-label' => "New location in $neighborhood->name",
+                        'autocomplete' => 'off',
+                        'data-autocomplete' => 'location',
+                        'id' => "new-location-$neighborhood->id",
+                        'maxlength' => 255,
+                        'placeholder' => 'New location name',
+                        'required' => true,
+                    ]) ?>
+                </div>
+                <?= $this->Form->button('Add', ['class' => 'btn btn-primary']) ?>
+                <?= $this->Form->end() ?>
+            </div>
+
+            <div class="delete col-2">
+                <?= $this->Form->postLink(
+                    'Delete',
+                    ['action' => 'delete', $neighborhood->id],
+                    [
+                        'aria-label' => "Delete neighborhood $neighborhood->name",
+                        'class' => 'btn btn-danger btn-sm',
+                        'confirm' => "Delete the neighborhood \"$neighborhood->name\" and its locations?",
+                    ]
+                ) ?>
+            </div>
+        </div>
 
         <?php if ($neighborhood->locations) : ?>
             <table class="table">
@@ -70,36 +122,6 @@
                 <?php endforeach; ?>
             </table>
         <?php endif; ?>
-
-        <?= $this->Form->create(null, [
-            'class' => 'form-inline align-items-start mb-2',
-            'url' => ['action' => 'addLocation', $neighborhood->id],
-        ]) ?>
-        <div class="autosuggest-wrapper mr-2">
-            <?= $this->Form->text('name', [
-                'aria-label' => "New location in $neighborhood->name",
-                'autocomplete' => 'off',
-                'data-autocomplete' => 'location',
-                'id' => "new-location-$neighborhood->id",
-                'maxlength' => 255,
-                'placeholder' => 'New location name',
-                'required' => true,
-            ]) ?>
-        </div>
-        <?= $this->Form->button('Add location', ['class' => 'btn btn-primary']) ?>
-        <?= $this->Form->end() ?>
-
-        <div class="delete">
-            <?= $this->Form->postLink(
-                'Delete neighborhood',
-                ['action' => 'delete', $neighborhood->id],
-                [
-                    'aria-label' => "Delete neighborhood $neighborhood->name",
-                    'class' => 'btn btn-danger btn-sm',
-                    'confirm' => "Delete the neighborhood \"$neighborhood->name\" and its locations?",
-                ]
-            ) ?>
-        </div>
     </fieldset>
 <?php endforeach; ?>
 

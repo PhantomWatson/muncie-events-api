@@ -9,14 +9,13 @@
  * @var \Cake\Datasource\Paging\PaginatedResultSet<int, \App\Model\Entity\Event> $events
  */
 
-$neighborhoodName = ucwords($neighborhood->name);
 ?>
 
 <?= $this->element('Header/event_header') ?>
 
 <?= $this->element('page_title', ['pageTitle' => sprintf(
     '%s - %s %s %s',
-    $neighborhoodName,
+    $neighborhood->name,
     number_format($count),
     $direction,
     __n('event', 'events', $count),
@@ -28,7 +27,7 @@ $neighborhoodName = ucwords($neighborhood->name);
             '%s %s %s %s',
             number_format($countOppositeDirection),
             $oppositeDirection,
-            $neighborhoodName,
+            $neighborhood->name,
             __n('event', 'events', $countOppositeDirection)
         ),
         [
@@ -39,6 +38,13 @@ $neighborhoodName = ucwords($neighborhood->name);
         ]
     ) ?>
 </p>
+
+<?php if ($neighborhood->url) : ?>
+    <p class="alert alert-info">
+        For more information about <?= $neighborhood->name ?> Neighborhood, visit
+        <a href="<?= $neighborhood->url ?>"><?= $neighborhood->url ?></a>.
+    </p>
+<?php endif; ?>
 
 <?php if ($events->count() > 0) : ?>
     <?= $this->element('Events/accordion/wrapper', ['sortNewestFirst' => $direction == 'past']) ?>

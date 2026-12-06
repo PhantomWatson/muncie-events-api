@@ -48,6 +48,12 @@ class NeighborhoodsTable extends Table
             ->requirePresence('name', 'create')
             ->notEmptyString('name', 'Neighborhood name cannot be blank.');
 
+        $validator
+            ->scalar('url')
+            ->maxLength('url', 255, 'Neighborhood URLs cannot be longer than 255 characters.')
+            ->url('url', 'Neighborhood URLs must be valid URLs.')
+            ->allowEmptyString('url');
+
         return $validator;
     }
 
