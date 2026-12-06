@@ -65,7 +65,7 @@ class PopulateLocationNeighborhoodsCommand extends Command
         $skippedNeighborhoods = [];
         foreach ($locationsToProcess as $location) {
             $count++;
-            if ($count > $limit) {
+            if (isset($limit) && $count > $limit) {
                 $io->out("Limit of $limit reached.");
                 break;
             }
