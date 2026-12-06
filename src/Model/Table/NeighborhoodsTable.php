@@ -1,6 +1,7 @@
 <?php
 namespace App\Model\Table;
 
+use App\Model\Entity\Neighborhood;
 use Cake\ORM\Query\SelectQuery;
 use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
@@ -10,6 +11,7 @@ use Cake\Validation\Validator;
  * Neighborhoods Model
  *
  * @property \App\Model\Table\LocationsTable&\Cake\ORM\Association\HasMany $Locations
+ * @property \App\Model\Table\NeighborhoodAliasesTable&\Cake\ORM\Association\HasMany $NeighborhoodAliases
  */
 class NeighborhoodsTable extends Table
 {
@@ -28,6 +30,11 @@ class NeighborhoodsTable extends Table
         $this->setPrimaryKey('id');
 
         $this->hasMany('Locations', [
+            'cascadeCallbacks' => true,
+            'dependent' => true,
+            'foreignKey' => 'neighborhood_id',
+        ]);
+        $this->hasMany('NeighborhoodAliases', [
             'cascadeCallbacks' => true,
             'dependent' => true,
             'foreignKey' => 'neighborhood_id',
@@ -71,6 +78,34 @@ class NeighborhoodsTable extends Table
         ]);
 
         return $rules;
+    }
+
+    /**
+     * Finds the neighborhood with the specified name, falling back to the neighborhood that has an alias with
+     * that name if no neighborhood does
+     *
+     * The name is matched against neighborhoods' names and normalized search names (and, failing that,
+     * those of their aliases), so differences in case, spacing, and punctuation are ignored.
+     *
+     * @param \Cake\ORM\Query\SelectQuery $query Query
+     * @param string $name Neighborhood (or neighborhood alias) name
+     * @return \Cake\ORM\Query\SelectQuery
+     */
+    public function findByNameOrAlias(SelectQuery $query, string $name): SelectQuery
+    {
+        $searchName = Neighborhood::getSearchName($name);
+
+        $directMatch = ['Neighborhoods.search_name' => $searchName];
+        if ((clone $query)->where($directMatch)->count() > 0) {
+            return $query->where($directMatch);
+        }
+
+        $aliasNeighborhoodIds = $this->NeighborhoodAliases
+            ->find()
+            ->select(['NeighborhoodAliases.neighborhood_id'])
+            ->where(['NeighborhoodAliases.search_name' => $searchName]);
+
+        return $query->where(['Neighborhoods.id IN' => $aliasNeighborhoodIds]);
     }
 
     public function findWithUpcomingEvents(SelectQuery $query): SelectQuery

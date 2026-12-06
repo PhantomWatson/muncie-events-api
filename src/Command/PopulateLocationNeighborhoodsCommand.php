@@ -1,8 +1,6 @@
 <?php
 namespace App\Command;
 
-use App\Model\Entity\Location;
-use App\Model\Entity\Neighborhood;
 use App\Util\GoogleMaps;
 use Cake\Command\Command;
 use Cake\Console\Arguments;
@@ -75,12 +73,8 @@ class PopulateLocationNeighborhoodsCommand extends Command
                 continue;
             }
 
-            $searchName = Neighborhood::getSearchName($neighborhoodName);
             $neighborhood = $neighborhoodsTable
-                ->find()
-                ->where([
-                    'search_name' => $searchName,
-                ])
+                ->find('byNameOrAlias', name: $neighborhoodName)
                 ->first();
             if (!$neighborhood) {
                 $io->out("[ ] Address $location->address returns an unknown neighborhood: $neighborhoodName");

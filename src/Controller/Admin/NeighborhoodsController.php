@@ -22,7 +22,10 @@ class NeighborhoodsController extends AdminController
     {
         $neighborhoods = $this->fetchTable('Neighborhoods')
             ->find()
-            ->contain(['Locations' => ['sort' => ['Locations.name' => 'ASC']]])
+            ->contain([
+                'Locations' => ['sort' => ['Locations.name' => 'ASC']],
+                'NeighborhoodAliases' => ['sort' => ['NeighborhoodAliases.name' => 'ASC']],
+            ])
             ->orderBy(['Neighborhoods.name' => 'ASC'])
             ->all()
             ->toList();
@@ -51,6 +54,28 @@ class NeighborhoodsController extends AdminController
         } else {
             $this->flashSaveErrors('The neighborhood could not be created.', $neighborhood);
         }
+
+        return $this->redirect(['action' => 'index']);
+    }
+
+    /**
+     * Deletes a neighborhood alias
+     *
+     * @param string $neighborhoodId Neighborhood ID
+     * @param string $aliasId Neighborhood alias ID
+     * @return \Cake\Http\Response|null
+     */
+    public function deleteAlias(string $neighborhoodId, string $aliasId): ?Response
+    {
+        $this->request->allowMethod(['delete', 'post']);
+
+        $aliasesTable = $this->fetchTable('NeighborhoodAliases');
+        $alias = $aliasesTable
+            ->find()
+            ->where(['id' => $aliasId, 'neighborhood_id' => $neighborhoodId])
+            ->firstOrFail();
+        $aliasesTable->deleteOrFail($alias);
+        $this->Flash->success("Alias \"$alias->name\" deleted.");
 
         return $this->redirect(['action' => 'index']);
     }

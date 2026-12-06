@@ -122,6 +122,34 @@
                 <?php endforeach; ?>
             </table>
         <?php endif; ?>
+
+        <?php if ($neighborhood->neighborhood_aliases) : ?>
+            <h3>Aliases</h3>
+            <table class="table">
+                <?php foreach ($neighborhood->neighborhood_aliases as $alias) : ?>
+                    <tr>
+                        <td>
+                            <?= h($alias->name) ?>
+                        </td>
+                        <td>
+                            <?= $this->Form->postLink(
+                                'Delete',
+                                ['action' => 'deleteAlias', $neighborhood->id, $alias->id],
+                                [
+                                    'aria-label' => "Delete alias $alias->name",
+                                    'class' => 'btn btn-outline-danger',
+                                    'confirm' => sprintf(
+                                        'Delete the alias "%s" from %s?',
+                                        $alias->name,
+                                        $neighborhood->name,
+                                    ),
+                                ]
+                            ) ?>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+            </table>
+        <?php endif; ?>
     </fieldset>
 <?php endforeach; ?>
 
