@@ -53,6 +53,7 @@ use function Cake\Core\h;
  * @property \Cake\I18n\DateTime $modified_local
  * @property int|null $location_id
  *
+ * @property \App\Model\Entity\Location|null $associated_location
  * @property \App\Model\Entity\User|null $user
  * @property \App\Model\Entity\Category $category
  * @property \App\Model\Entity\EventSeries|null $event_series

@@ -19,6 +19,7 @@ use Cake\Validation\Validator;
 /**
  * Events Model
  *
+ * @property \App\Model\Table\LocationsTable&\Cake\ORM\Association\BelongsTo $AssociatedLocations
  * @property \App\Model\Table\UsersTable&\Cake\ORM\Association\BelongsTo $Users
  * @property \App\Model\Table\CategoriesTable&\Cake\ORM\Association\BelongsTo $Categories
  * @property \App\Model\Table\EventSeriesTable&\Cake\ORM\Association\BelongsTo $EventSeries
@@ -95,7 +96,8 @@ class EventsTable extends Table
             'targetForeignKey' => 'tag_id',
             'joinTable' => 'events_tags',
         ]);
-        $this->belongsTo('Locations', [
+        $this->belongsTo('AssociatedLocations', [
+            'className' => 'Locations',
             'foreignKey' => 'location_id',
         ]);
     }
@@ -184,7 +186,7 @@ class EventsTable extends Table
         $rules->add($rules->existsIn(['approved_by'], 'Users'));
         $rules->add($rules->existsIn(['category_id'], 'Categories'));
         $rules->add($rules->existsIn(['series_id'], 'EventSeries'));
-        $rules->add($rules->existsIn(['location_id'], 'Locations'));
+        $rules->add($rules->existsIn(['location_id'], 'AssociatedLocations'));
 
         return $rules;
     }
