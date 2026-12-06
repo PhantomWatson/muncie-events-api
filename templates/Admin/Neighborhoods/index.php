@@ -35,7 +35,9 @@
     <fieldset class="admin-neighborhoods">
         <legend>
             <h2>
-                <?= h($neighborhood->name) ?>
+                <a href="<?= $neighborhood->url ?>">
+                    <?= $neighborhood->name ?>
+                </a>
             </h2>
         </legend>
 

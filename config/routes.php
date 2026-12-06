@@ -135,6 +135,18 @@ return function (RouteBuilder $routes): void {
             ['id' => '[0-9]+', 'pass' => ['id', 'hash']]
         );
 
+        // Neighborhoods
+        $routes->connect(
+            '/neighborhood/{slug}',
+            ['controller' => 'Neighborhoods', 'action' => 'view'],
+            ['pass' => ['slug']]
+        );
+        $routes->connect(
+            '/neighborhood/{slug}/{direction}',
+            ['controller' => 'Neighborhoods', 'action' => 'view'],
+            ['pass' => ['slug', 'direction']]
+        );
+
         // Pages
         $routes->connect('/about', ['controller' => 'Pages', 'action' => 'about']);
         $routes->connect('/api', ['controller' => 'Pages', 'action' => 'api']);
