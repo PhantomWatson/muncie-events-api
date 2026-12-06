@@ -56,9 +56,7 @@ class LocationsTable extends Table
 
         $validator
             ->scalar('slug')
-            ->maxLength('slug', 255, 'Location slugs cannot be longer than 255 characters.')
-            ->requirePresence('slug', 'create')
-            ->notEmptyString('slug', 'Location slug cannot be blank.');
+            ->maxLength('slug', 255, 'Location slugs cannot be longer than 255 characters.');
 
         return $validator;
     }
