@@ -35,7 +35,7 @@
     <fieldset class="admin-neighborhoods">
         <legend>
             <h2>
-                <a href="<?= $neighborhood->url ?>">
+                <a href="<?= $neighborhood->page_url ?>">
                     <?= $neighborhood->name ?>
                 </a>
             </h2>
@@ -47,6 +47,9 @@
                     <tr>
                         <td>
                             <?= h($location->name) ?>
+                        </td>
+                        <td>
+                            <?= h($location->address) ?>
                         </td>
                         <td>
                             <?= $this->Form->postLink(
