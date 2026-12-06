@@ -1,6 +1,7 @@
 <?php
 namespace App\Model\Table;
 
+use Cake\ORM\Query\SelectQuery;
 use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
 use Cake\Validation\Validator;
@@ -64,5 +65,13 @@ class NeighborhoodsTable extends Table
         ]);
 
         return $rules;
+    }
+
+    public function findWithUpcomingEvents(SelectQuery $query): SelectQuery
+    {
+        return $query
+            ->matching('Locations.Events', function ($q) {
+                return $q->find('upcoming');
+            });
     }
 }

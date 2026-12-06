@@ -2,10 +2,10 @@
 namespace App\View\Helper;
 
 use App\Model\Entity\Event;
+use App\Model\Entity\Neighborhood;
 use App\Model\Entity\Tag;
 use App\Model\Table\EventsTable;
 use Cake\Core\Configure;
-use Cake\I18n\FrozenTime;
 use Cake\ORM\ResultSet;
 use Cake\ORM\TableRegistry;
 use Cake\Routing\Router;
@@ -133,14 +133,11 @@ class NavHelper extends Helper
     }
 
     /**
-     * Returns an array of locations and regions with upcoming events and the URLs to view them
+     * Returns an array of locations with upcoming events and the URLs to view them
      *
-     * @return array{
-     *     locations: list<array{location: string, url: string}>,
-     *     regions: list<array{region: string, url: string}>
-     * }
+     * @return list<array{location: string, location_slug: string, url: string}>
      */
-    public function getLocationsAndRegionsWithUpcomingEvents()
+    public function getLocationsWithUpcomingEvents(): array
     {
         $eventsTable = TableRegistry::getTableLocator()->get('Events');
 
@@ -178,25 +175,37 @@ class NavHelper extends Helper
                 ]);
         }
 
-        $tagsTable = TableRegistry::getTableLocator()->get('Tags');
-        /** @var ResultSet<Tag> $results */
-        $results = $tagsTable->find('regionsWithUpcomingEvents')->all();
-        $regions = [];
+        return $locations;
+    }
+
+    /**
+     * Returns an array of neighborhoods with upcoming events and the URLs to view them
+     *
+     * @return list<array{neighborhood: string, url: string}>
+     */
+    public function getNeighborhoodsWithUpcomingEvents()
+    {
+        $neighborhoodsTable = TableRegistry::getTableLocator()->get('Neighborhoods');
+        /** @var ResultSet<Neighborhood> $results */
+        $results = $neighborhoodsTable
+            ->find('withUpcomingEvents')
+            ->all();
+        $neighborhoods = [];
         /** @var Tag $result */
         foreach ($results as $result) {
-            $regions[] = [
-                'region' => ucwords($result->name),
+            $neighborhoods[] = [
+                'neighborhood' => $result->name,
                 'url' => Router::url([
                     'plugin' => false,
                     'prefix' => false,
-                    'controller' => 'Regions',
+                    'controller' => 'Neighborhoods',
                     'action' => 'view',
                     $result->slug
                 ]),
             ];
         }
 
-        return compact('locations', 'regions');
+        return $neighborhoods;
     }
 
     /**
