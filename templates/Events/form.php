@@ -4,8 +4,13 @@
  * @var \App\Model\Table\EventsTable $eventsTable
  * @var \App\View\AppView $this
  * @var array $authUser
- * @var array $autocompleteLocations
  * @var array $categories
+ * @var array<int, string> $neighborhoods
+ * @var \App\Model\Entity\Location[] $locationMatches
+ * @var int|null $selectedLocationId
+ * @var string $locationName
+ * @var string[] $locationNames
+ * @var string|null $selectedNeighborhoodId
  * @var bool $autoPublish
  * @var bool $firstEvent
  * @var bool $hasAddress
@@ -38,11 +43,25 @@ $this->Form->setTemplates(['inputContainer' => '{{content}}']);
 $this->Html->script('tag_manager.js', ['block' => true]);
 $this->Tag->setup('#available_tags', $event);
 $this->Html->script('event_form.js', ['block' => true]);
+$this->Html->script('event_location.js', ['block' => true]);
 if ($multipleDatesAllowed) {
     $this->Html->script('jquery-ui.multidatespicker.js', ['block' => true]);
 }
 $this->Html->script('/flatpickr/flatpickr.min.js', ['block' => true]);
 $this->Html->css('/flatpickr/flatpickr.min.css', ['block' => true]);
+
+$jsonFlags = JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG;
+$locationFieldOptions = [
+    'lookupUrl' => $this->Url->build(['controller' => 'Locations', 'action' => 'lookup', 'prefix' => false]),
+    'matches' => array_map(
+        fn ($location) => $location->extract(['address', 'id', 'name', 'neighborhood_id']),
+        $locationMatches
+    ),
+    // Whether the form is being shown again after a submission, in which case its values should be kept
+    'isResubmission' => !$this->request->is('get'),
+    'names' => $locationNames,
+    'selectedId' => $selectedLocationId,
+];
 ?>
 
 <?php $this->append('header_scripts'); ?>
@@ -52,8 +71,8 @@ $this->Html->css('/flatpickr/flatpickr.min.css', ['block' => true]);
 <?php $this->Html->scriptStart(['block' => true]); ?>
     // Disable page for Internet Explorer, which doesn't support the tag autocomplete's async function
     let userAgent = window.navigator.userAgent;
-    eventForm.previousLocations = <?= json_encode($autocompleteLocations) ?>;
     setupEventForm();
+    new EventLocationFields(<?= json_encode($locationFieldOptions, $jsonFlags) ?>);
     TagManager.setupAutosuggest('custom-tag-input');
     new EventForm({
         mode: <?= json_encode($action) ?>,
@@ -316,11 +335,20 @@ $this->Html->css('/flatpickr/flatpickr.min.css', ['block' => true]);
             </div>
         </div>
         <div class="col-md-9">
-            <?= $this->Form->control('location', [
-                'class' => 'form-control',
-                'label' => false,
-                'placeholder' => 'Location name',
-            ]) ?>
+            <div class="position-relative">
+                <?= $this->Form->control('location', [
+                    'autocomplete' => 'off',
+                    'class' => 'form-control',
+                    'label' => false,
+                    'maxlength' => 100,
+                    'placeholder' => 'Location name',
+                    'value' => $locationName,
+                ]) ?>
+                <span hidden id="location-loading" style="position: absolute; right: .5rem; top: .4rem;">
+                    <img alt="Looking up location" src="/img/loading_small.gif" title="Looking up location" />
+                </span>
+            </div>
+            <div aria-live="polite" class="text-muted" id="location-status"></div>
             <label class="sr-only" for="location-details">
                 Location details
             </label>
@@ -341,6 +369,23 @@ $this->Html->css('/flatpickr/flatpickr.min.css', ['block' => true]);
                 'class' => 'form-control',
                 'label' => false,
                 'id' => 'EventAddress',
+                'maxlength' => 100,
+            ] + ($this->request->is('get') ? [] : ['value' => (string)$this->request->getData('address')])) ?>
+            <?php // Shown in place of the address field when the location name matches existing locations ?>
+            <select class="form-control" disabled hidden id="event-location-id" name="location_id"></select>
+        </div>
+    </div>
+
+    <div class="row form-group" id="eventform_neighborhood">
+        <label class="col-md-3" for="event-neighborhood">
+            Neighborhood
+        </label>
+        <div class="col-md-9">
+            <?= $this->Form->select('neighborhood_id', $neighborhoods, [
+                'class' => 'form-control',
+                'empty' => '(None)',
+                'id' => 'event-neighborhood',
+                'value' => $selectedNeighborhoodId,
             ]) ?>
         </div>
     </div>

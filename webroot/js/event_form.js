@@ -1,7 +1,3 @@
-var eventForm = {
-    previousLocations: []
-};
-
 function setupEventForm() {
 
     // This is only applicable if a new event takes place on multiple dates
@@ -25,9 +21,6 @@ function setupEventForm() {
         $('#eventform_hasendtime').show();
         $('#eventform_noendtime').hide();
     }
-    setupLocationAutocomplete();
-    setupAddressLookup();
-
     $('#series_editing_options').find('input[type=radio]').click(function () {
         if ($(this).val() !== '0') {
             $('#series_editing_warning').slideDown(300);
@@ -148,95 +141,6 @@ function setupDescriptionField() {
         if (description === '' || description === null) {
             alert('Please enter a description of this event.');
             event.preventDefault();
-        }
-    });
-}
-
-function setupLocationAutocomplete() {
-    if (eventForm.previousLocations.length === 0) {
-        return;
-    }
-    const locationFieldId = 'location';
-    const resultsContainerId = locationFieldId + '-results';
-
-    new autoComplete({
-        data: {
-            src: async () => {
-                const query = document.getElementById(locationFieldId).value.trim();
-                if (query === '') {
-                    return [];
-                }
-                return eventForm.previousLocations;
-            },
-            cache: false,
-            key: ['label'],
-        },
-        selector: '#' + locationFieldId,
-        threshold: 2,
-        debounce: 100,
-        resultsList: {
-            render: true,
-            container: source => {
-                source.setAttribute('id', resultsContainerId);
-                document.getElementById(locationFieldId).addEventListener('autoComplete', function (event) {
-                    function hideSearchResults() {
-                        const searchResults = document.getElementById(resultsContainerId);
-                        while (searchResults.firstChild) {
-                            searchResults.removeChild(searchResults.firstChild);
-                        }
-                        document.removeEventListener('click', hideSearchResults);
-                    }
-
-                    document.addEventListener('click', hideSearchResults);
-                })
-            },
-            destination: document.getElementById(locationFieldId),
-            position: 'afterend',
-            element: 'ul'
-        },
-        searchEngine: 'strict',
-        maxResults: 6,
-        highlight: true,
-        resultItem: {
-            content: (data, source) => {
-                source.innerHTML = data.match;
-            },
-            element: 'li'
-        },
-        noResults: () => {
-        },
-        onSelection: feedback => {
-            // Update location name
-            document.getElementById(locationFieldId).value = feedback.selection.value.label;
-
-            // Update address
-            document.getElementById('EventAddress').value = feedback.selection.value.value;
-        }
-    });
-}
-
-function setupAddressLookup() {
-    $('#location').change(function () {
-        var locationField = $(this);
-        var locationName = locationField.val();
-        var addressField = $('#EventAddress');
-
-        // Take no action if the address has already been entered
-        if (addressField.val() !== '') {
-            return;
-        }
-
-        // Take no action if location name is blank
-        if (locationName === '') {
-            return;
-        }
-
-        // Attempt to look up address from the previousLocations object
-        var matches = jQuery.grep(eventForm.previousLocations, function (locationObj) {
-            return locationObj.label === locationName;
-        });
-        if (matches.length > 0) {
-            addressField.val(matches[0].value);
         }
     });
 }

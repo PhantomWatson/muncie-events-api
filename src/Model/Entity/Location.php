@@ -33,6 +33,16 @@ class Location extends Entity
     ];
 
     /**
+     * Returns TRUE if this is a location for virtual events, which each have their own URL instead of an address
+     *
+     * @return bool
+     */
+    public function isVirtual(): bool
+    {
+        return strcasecmp($this->name, Event::VIRTUAL_LOCATION) === 0;
+    }
+
+    /**
      * Automatically sets slug
      *
      * @param string $name

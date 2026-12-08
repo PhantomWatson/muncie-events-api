@@ -6,6 +6,7 @@ use App\Application;
 use App\Form\EventForm;
 use App\Model\Entity\Category;
 use App\Model\Entity\Event;
+use App\Model\Entity\Location;
 use App\Model\Entity\User;
 use App\Model\Table\EventsTable;
 use App\Model\Table\TagsTable;
@@ -363,6 +364,17 @@ class EventsController extends AppController
             return $this->render('form');
         }
 
+        // The location must exist before any events can be associated with it
+        $locationsTable = $this->fetchTable('Locations');
+        try {
+            [$location, $isNewLocation] = $locationsTable->resolveForEventForm($this->request->getData())
+                ?? [null, false];
+        } catch (BadRequestException $e) {
+            $this->Flash->error($e->getMessage());
+
+            return $this->render('form');
+        }
+
         // Add an event(s)
         $eventForm = new EventForm();
         $addedEvents = [];
@@ -377,7 +389,7 @@ class EventsController extends AppController
         try {
             $authUser = $this->getAuthUser();
             foreach ($dates as $date) {
-                $addedEvents[] = $eventForm->addSingleEvent($data, $date, $authUser);
+                $addedEvents[] = $eventForm->addSingleEvent($data, $date, $authUser, $location);
             }
 
             // Associate events with a series, if applicable
@@ -386,6 +398,9 @@ class EventsController extends AppController
                 $addedEvents = $eventForm->addEventSeries($addedEvents, $seriesTitle, $authUser);
             }
         } catch (BadRequestException $e) {
+            if ($isNewLocation) {
+                $locationsTable->deleteIfUnused($location);
+            }
             $errors = $eventForm->getErrors();
             if ($errors) {
                 foreach ($errors as $field => $fieldErrors) {
@@ -405,6 +420,8 @@ class EventsController extends AppController
 
             return $this->render('form');
         }
+
+        $this->saveLocationChanges($location);
 
         // Send Slack notification
         $phpUnitRunning = defined('PHPUNIT_RUNNING') && PHPUNIT_RUNNING;
@@ -476,27 +493,6 @@ class EventsController extends AppController
         $hasSource = (bool)$event->source;
         $categoriesTable = TableRegistry::getTableLocator()->get('Categories');
         $categories = $categoriesTable->find('list')->orderByAsc('weight');
-        $autocompleteLocations = [];
-        $locations = $this->Events
-            ->find('published')
-            ->select(['location', 'address', 'created'])
-            ->distinct(['location', 'address', 'created'])
-            ->orderBy([
-                'location' => 'ASC',
-                'created' => 'DESC',
-            ])
-            ->enableHydration(false)
-            ->toArray();
-        foreach ($locations as $location) {
-            if (isset($autocompleteLocations[$location['location']])) {
-                continue;
-            }
-            $autocompleteLocations[$location['location']] = [
-                'label' => $location['location'],
-                'value' => $location['address'],
-            ];
-        }
-        $autocompleteLocations = array_values($autocompleteLocations);
         $uploadMax = ini_get('upload_max_filesize');
         $postMax = ini_get('post_max_size');
         $serverFilesizeLimit = min($uploadMax, $postMax);
@@ -505,7 +501,6 @@ class EventsController extends AppController
 
         $this->set(compact(
             'action',
-            'autocompleteLocations',
             'autoPublish',
             'categories',
             'defaultDate',
@@ -521,6 +516,68 @@ class EventsController extends AppController
             'renderSeriesNameRow',
             'showSeriesNameRow'
         ));
+        $this->setEventFormLocationVars($event);
+    }
+
+    /**
+     * Saves any address or neighborhood that the event form added to an existing location
+     *
+     * @param \App\Model\Entity\Location|null $location Location of the saved event
+     * @return void
+     */
+    private function saveLocationChanges(?Location $location): void
+    {
+        if ($location?->isDirty() && !$this->fetchTable('Locations')->save($location)) {
+            Log::error('Error updating location #' . $location->id . ' from the event form');
+            $this->Flash->error('The event was saved, but its location\'s details could not be updated.');
+        }
+    }
+
+    /**
+     * Sets view variables used by the event form's location fields
+     *
+     * @param Event $event Event entity
+     * @return void
+     */
+    private function setEventFormLocationVars(Event $event): void
+    {
+        /** @var \App\Model\Table\LocationsTable $locationsTable */
+        $locationsTable = $this->fetchTable('Locations');
+
+        if ($this->request->is('get')) {
+            $current = $event->location_id
+                ? $locationsTable->find()->where(['id' => $event->location_id])->first()
+                : null;
+            $locationName = $current->name ?? (string)$event->location;
+            $selectedLocationId = $current->id ?? null;
+            $selectedNeighborhoodId = null;
+        } else {
+            $locationName = trim((string)$this->request->getData('location'));
+            $selectedLocationId = (int)$this->request->getData('location_id') ?: null;
+            $selectedNeighborhoodId = $this->request->getData('neighborhood_id');
+        }
+
+        $this->set([
+            'locationMatches' => $locationName === '' || $locationName === Event::VIRTUAL_LOCATION
+                ? []
+                : $locationsTable->findAllByName($locationName),
+            'locationName' => $locationName,
+            'locationNames' => $locationsTable
+                ->find()
+                ->select(['name'])
+                ->distinct(['name'])
+                ->where(['autosuggest' => true, 'name !=' => Event::VIRTUAL_LOCATION])
+                ->orderByAsc('name')
+                ->all()
+                ->extract('name')
+                ->toList(),
+            'neighborhoods' => $locationsTable->Neighborhoods
+                ->find('list')
+                ->orderBy(['Neighborhoods.name' => 'ASC'])
+                ->toArray(),
+            'selectedLocationId' => $selectedLocationId,
+            'selectedNeighborhoodId' => $selectedNeighborhoodId,
+        ]);
     }
 
     /**
@@ -573,6 +630,17 @@ class EventsController extends AppController
             unset($data['EventSeries']);
         }
 
+        // If the location can't be determined or created, the event must not be updated
+        $locationsTable = $this->fetchTable('Locations');
+        try {
+            [$location, $isNewLocation] = $locationsTable->resolveForEventForm($data) ?? [null, false];
+        } catch (BadRequestException $e) {
+            $this->Events->patchEntity($event, $data);
+            $this->Flash->error($e->getMessage());
+
+            return $this->render('form');
+        }
+
         $event = $this->Events->patchEntity($event, $data);
         $user = $this->getAuthUser();
         $event->autoApprove($user);
@@ -580,9 +648,12 @@ class EventsController extends AppController
         $tagIds = $data['tags']['_ids'] ?? [];
         $event->processTags($tagIds, $data['customTags']);
         $event->setImageJoinData($data['images']);
-        $event->setLocationSlug();
+        if ($location) {
+            $event->setAssociatedLocation($location);
+        }
         $saved = $this->Events->save($event, ['associated' => ['Images', 'Tags', 'EventSeries']]);
         if ($saved) {
+            $this->saveLocationChanges($location);
             $this->Flash->success('Event updated');
 
             return $this->redirect([
@@ -590,6 +661,9 @@ class EventsController extends AppController
                 'action' => 'view',
                 'id' => $event->id,
             ]);
+        }
+        if ($isNewLocation) {
+            $locationsTable->deleteIfUnused($location);
         }
         $this->Flash->error(
             'The event could not be updated. ' .

@@ -3,6 +3,7 @@
 namespace App\Form;
 
 use App\Model\Entity\Event;
+use App\Model\Entity\Location;
 use App\Model\Entity\User;
 use App\Model\Table\EventsTable;
 use Cake\Core\Configure;
@@ -38,10 +39,11 @@ class EventForm
      * @param array $data Request data
      * @param string $date A strtotime parsable date
      * @param array|null|User $user An array of user data, or null if user is anonymous
+     * @param Location|null $location Location to associate the event with
      * @return Event
      * @throws BadRequestException
      */
-    public function addSingleEvent(array $data, $date, $user)
+    public function addSingleEvent(array $data, $date, $user, ?Location $location = null)
     {
         if (!is_string($date)) {
             throw new BadRequestException(sprintf(
@@ -63,6 +65,14 @@ class EventForm
         // Remove event series data, because it's saved separately
         unset($data['event_series']);
 
+        // The address field isn't submitted when an existing location is selected, but is needed for validation
+        if ($location) {
+            $data['location'] = $location->name;
+            if (!$location->isVirtual()) {
+                $data['address'] = (string)$location->address;
+            }
+        }
+
         /** @var Event $event */
         $event = $this->Events->newEntity($data);
         $event->autoApprove($user);
@@ -73,7 +83,11 @@ class EventForm
         $event->setImageJoinData($data['images']);
         $event->category = $this->Events->Categories->get($event->category_id);
         $event->user_id = $user['id'] ?? null;
-        $event->setLocationSlug();
+        if ($location) {
+            $event->setAssociatedLocation($location);
+        } else {
+            $event->setLocationSlug();
+        }
         if ($event->user_id) {
             $usersTable = TableRegistry::getTableLocator()->get('Users');
             if ($usersTable->exists(['id' => $event->user_id])) {

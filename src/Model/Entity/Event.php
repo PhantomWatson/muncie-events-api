@@ -1,6 +1,7 @@
 <?php
 namespace App\Model\Entity;
 
+use App\Model\Table\LocationsTable;
 use App\Model\Table\TagsTable;
 use Cake\Datasource\Exception\RecordNotFoundException;
 use Cake\Http\Exception\BadRequestException;
@@ -415,6 +416,24 @@ class Event extends Entity
 
             $tagIds[] = $tag->id;
         }
+    }
+
+    /**
+     * Associates this event with a location and copies that location's name and address into this event
+     *
+     * A virtual event keeps its own address, which is its URL
+     *
+     * @param \App\Model\Entity\Location $location Location
+     * @return void
+     */
+    public function setAssociatedLocation(Location $location): void
+    {
+        $this->location_id = $location->id;
+        $this->location = mb_substr($location->name, 0, LocationsTable::MAX_EVENT_COPY_LENGTH);
+        if (!$location->isVirtual()) {
+            $this->address = mb_substr((string)$location->address, 0, LocationsTable::MAX_EVENT_COPY_LENGTH);
+        }
+        $this->setLocationSlug();
     }
 
     /**
