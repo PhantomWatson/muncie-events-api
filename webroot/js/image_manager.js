@@ -184,7 +184,7 @@ var ImageManager = {
             checkScript: '/images/file-exists',
             onCheck: false,
             fileSizeLimit: params.filesize_limit,
-            buttonText: 'Upload a new image',
+            buttonText: 'Upload',
             buttonClass: 'btn btn-secondary',
             formData: {
                 user_id: params.userId,

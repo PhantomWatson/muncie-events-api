@@ -33,11 +33,11 @@ ImageManager.setupManager();
 <div id="image_form">
     <div id="accordion" role="tablist" aria-multiselectable="true">
         <button type="button" id="image_upload_button">
-            Upload a new image
+            Upload
         </button>
 
         <button type="button" id="image_select_toggler" class="btn btn-secondary">
-            Select a previously uploaded image
+            Select previously uploaded
             <img src="/img/loading_small_dark.gif" class="loading" alt="Loading..."/>
         </button>
 
