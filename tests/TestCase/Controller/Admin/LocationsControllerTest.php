@@ -2,6 +2,7 @@
 namespace App\Test\TestCase\Controller\Admin;
 
 use App\Model\Entity\Event;
+use App\Model\Entity\Location;
 use App\Test\Fixture\EventsFixture;
 use App\Test\Fixture\LocationsFixture;
 use App\Test\Fixture\NeighborhoodsFixture;
@@ -371,5 +372,106 @@ class LocationsControllerTest extends ApplicationTest
         $this->assertResponseOk();
         $this->assertResponseContains(EventsFixture::MERGE_LOCATION_A);
         $this->assertResponseContains(EventsFixture::MERGE_LOCATION_B);
+    }
+
+    /**
+     * Tests that an admin can update each editable field
+     *
+     * @return void
+     * @throws \PHPUnit\Exception
+     */
+    public function testEditSuccess()
+    {
+        $this->sendEdit(['address' => '', 'autosuggest' => false, 'name' => ' Renamed Venue ']);
+        $this->assertResponseOk();
+        $this->assertContentType('application/json');
+
+        $location = $this->getLocation();
+        $this->assertNull($location->address);
+        $this->assertFalse($location->autosuggest);
+        $this->assertEquals('Renamed Venue', $location->name);
+        $this->assertEquals('renamed-venue', $location->slug);
+    }
+
+    /**
+     * Tests that an invalid value is rejected with an error message
+     *
+     * @return void
+     * @throws \PHPUnit\Exception
+     */
+    public function testEditFailsWithBlankName()
+    {
+        $this->sendEdit(['name' => '  ']);
+        $this->assertResponseCode(422);
+        $this->assertResponseContains('Location name cannot be blank.');
+        $this->assertEquals(EventsFixture::MERGE_LOCATION_A, $this->getLocation()->name);
+    }
+
+    /**
+     * Tests that requests lacking the AJAX header are rejected, as protection against CSRF
+     *
+     * @return void
+     * @throws \PHPUnit\Exception
+     */
+    public function testEditRequiresAjax()
+    {
+        $this->sendEdit(['name' => 'Renamed Venue'], UsersFixture::ADMIN_USER, []);
+        $this->assertResponseCode(400);
+        $this->assertEquals(EventsFixture::MERGE_LOCATION_A, $this->getLocation()->name);
+    }
+
+    /**
+     * Tests that a non-admin user cannot edit locations
+     *
+     * @return void
+     * @throws \PHPUnit\Exception
+     */
+    public function testEditRequiresAdmin()
+    {
+        $this->sendEdit(['name' => 'Renamed Venue'], UsersFixture::USER_NOT_SUBSCRIBED);
+        $this->assertRedirect();
+        $this->assertEquals(EventsFixture::MERGE_LOCATION_A, $this->getLocation()->name);
+    }
+
+    /**
+     * Sends a request to edit a location
+     *
+     * @param array $data Request data
+     * @param int $userId ID of the logged-in user
+     * @param array $headers Request headers
+     * @return void
+     * @throws \PHPUnit\Exception
+     */
+    private function sendEdit(
+        array $data,
+        int $userId = UsersFixture::ADMIN_USER,
+        array $headers = ['X-Requested-With' => 'XMLHttpRequest']
+    ): void {
+        $this->session($this->getUserSession($userId));
+        $this->configRequest(['headers' => $headers]);
+        $this->patch(
+            [
+                'prefix' => 'Admin',
+                'controller' => 'Locations',
+                'action' => 'edit',
+                LocationsFixture::LOCATION_WITH_NEIGHBORHOOD,
+            ],
+            $data
+        );
+    }
+
+    /**
+     * Returns the location that the edit tests act on
+     *
+     * @return \App\Model\Entity\Location
+     */
+    private function getLocation(): Location
+    {
+        /** @var Location $location */
+        $location = TableRegistry::getTableLocator()
+            ->get('Locations')
+            ->get(LocationsFixture::LOCATION_WITH_NEIGHBORHOOD);
+
+        return $location;
     }
 }

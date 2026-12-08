@@ -2,6 +2,9 @@
 namespace App\Controller\Admin;
 
 use App\Model\Entity\Event;
+use Cake\Http\Exception\BadRequestException;
+use Cake\Http\Response;
+use Cake\Utility\Hash;
 
 /**
  * Locations Controller
@@ -10,6 +13,48 @@ use App\Model\Entity\Event;
  */
 class LocationsController extends AdminController
 {
+    /**
+     * Updates a location's address, autosuggest value, and/or name in response to an AJAX request
+     *
+     * @param string $locationId Location ID
+     * @return \Cake\Http\Response
+     * @throws \Cake\Http\Exception\BadRequestException
+     */
+    public function edit(string $locationId): Response
+    {
+        $this->request->allowMethod('patch');
+
+        // CSRF protection: other sites can't send this header without a CORS preflight, which this URL doesn't allow
+        if (!$this->request->is('ajax')) {
+            throw new BadRequestException('Locations can only be edited via AJAX');
+        }
+
+        $data = array_map(
+            fn ($value) => is_string($value) ? trim($value) : $value,
+            (array)$this->request->getData()
+        );
+        if (($data['address'] ?? null) === '') {
+            $data['address'] = null;
+        }
+
+        $locationsTable = $this->fetchTable('Locations');
+        $location = $locationsTable->get($locationId);
+        $locationsTable->patchEntity($location, $data, ['fields' => ['address', 'autosuggest', 'name']]);
+
+        if ($locationsTable->save($location)) {
+            $body = ['location' => $location->extract(['address', 'autosuggest', 'name'])];
+            $status = 200;
+        } else {
+            $body = ['error' => implode(' ', Hash::flatten($location->getErrors()))];
+            $status = 422;
+        }
+
+        return $this->response
+            ->withStatus($status)
+            ->withType('application/json')
+            ->withStringBody(json_encode($body));
+    }
+
     /**
      * "Manage locations" page
      *

@@ -55,6 +55,14 @@ class LocationsTable extends Table
             ->notEmptyString('name', 'Location name cannot be blank.');
 
         $validator
+            ->scalar('address', 'Addresses must be text.')
+            ->maxLength('address', 255, 'Addresses cannot be longer than 255 characters.')
+            ->allowEmptyString('address');
+
+        $validator
+            ->boolean('autosuggest', 'Autosuggest must be either yes or no.');
+
+        $validator
             ->scalar('slug')
             ->maxLength('slug', 255, 'Location slugs cannot be longer than 255 characters.');
 

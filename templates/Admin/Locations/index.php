@@ -26,7 +26,7 @@ $sortDirection = $this->Paginator->param('direction') === 'desc' ? 'descending' 
         <thead>
             <tr>
                 <?php foreach ($columns as $field => $label) : ?>
-                    <th <?= $sortedColumn === $field ? "aria-sort=\"$sortDirection\"" : '' ?> scope="col">
+                    <th <?= $sortedColumn === $field ? "aria-sort=\"$sortDirection\"" : '' ?> scope="col"  style="white-space: nowrap;">
                         <?= $this->Paginator->sort($field, $label) ?>
                     </th>
                 <?php endforeach; ?>
@@ -34,25 +34,35 @@ $sortDirection = $this->Paginator->param('direction') === 'desc' ? 'descending' 
         </thead>
         <tbody>
             <?php foreach ($locations as $location) : ?>
-                <tr>
-                    <td>
-                        <?= h($location->name) ?>
-                    </td>
-                    <td>
-                        <?= h($location->address) ?>
-                    </td>
+                <tr data-url="<?= $this->Url->build(['action' => 'edit', $location->id]) ?>">
+                    <?php foreach (['name' => 'Name', 'address' => 'Address'] as $field => $label) : ?>
+                        <td data-field="<?= $field ?>" data-label="<?= $label ?>">
+                            <button
+                                aria-label="Edit <?= strtolower($label) ?>: <?= h($location->$field ?? 'none') ?>"
+                                class="btn btn-link p-0 text-left"
+                                data-value="<?= h($location->$field) ?>"
+                                type="button"
+                            >
+                                <?= $location->$field === null || $location->$field === ''
+                                    ? '<em>Add ' . strtolower($label) . '</em>'
+                                    : h($location->$field) ?>
+                            </button>
+                        </td>
+                    <?php endforeach; ?>
                     <td>
                         <?= h($location->neighborhood?->name) ?>
                     </td>
-                    <td>
-                        <span aria-hidden="true">
-                            <?= $location->autosuggest ? '&#10003;' : '&#10007;' ?>
-                        </span>
-                        <span class="sr-only">
-                            <?= $location->autosuggest ? 'Yes' : 'No' ?>
-                        </span>
+                    <td data-field="autosuggest">
+                        <button
+                            aria-label="Autosuggest <?= h($location->name) ?>"
+                            aria-pressed="<?= $location->autosuggest ? 'true' : 'false' ?>"
+                            class="btn btn-link p-0"
+                            type="button"
+                        >
+                            <?= $location->autosuggest ? '✅' : '❌' ?>
+                        </button>
                     </td>
-                    <td>
+                    <td style="white-space: nowrap;">
                         <?= h($location->latest_event_date?->format('M j, Y')) ?>
                     </td>
                 </tr>
@@ -62,3 +72,6 @@ $sortDirection = $this->Paginator->param('direction') === 'desc' ? 'descending' 
 </div>
 
 <?= $this->element('pagination') ?>
+
+<?php $this->Html->script('admin_locations.js', ['block' => true]); ?>
+<?php $this->Html->scriptBlock('new AdminLocations();', ['block' => true]); ?>
