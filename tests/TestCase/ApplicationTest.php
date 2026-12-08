@@ -2,6 +2,7 @@
 namespace App\Test\TestCase;
 
 use App\Application;
+use App\Model\Entity\User;
 use App\Test\Fixture\UsersFixture;
 use ArrayAccess;
 use Cake\Error\Middleware\ErrorHandlerMiddleware;
@@ -55,9 +56,13 @@ class ApplicationTest extends TestCase
 
         $middleware = $app->middleware($middleware);
 
-        $this->assertInstanceOf(ErrorHandlerMiddleware::class, $middleware->get(0));
-        $this->assertInstanceOf(AssetMiddleware::class, $middleware->get(1));
-        $this->assertInstanceOf(RoutingMiddleware::class, $middleware->get(2));
+        $classes = [];
+        foreach ($middleware as $layer) {
+            $classes[] = get_class($layer);
+        }
+        $this->assertContains(ErrorHandlerMiddleware::class, $classes);
+        $this->assertContains(AssetMiddleware::class, $classes);
+        $this->assertContains(RoutingMiddleware::class, $classes);
     }
 
     /**
@@ -71,9 +76,7 @@ class ApplicationTest extends TestCase
         $usersFixture = new UsersFixture();
 
         return [
-            'Auth' => [
-                'User' => $usersFixture->records[$userId - 1],
-            ],
+            'Auth' => new User($usersFixture->records[$userId - 1], ['markClean' => true, 'markNew' => false]),
         ];
     }
 

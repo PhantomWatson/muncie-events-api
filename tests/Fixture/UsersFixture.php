@@ -1,8 +1,8 @@
 <?php
 namespace App\Test\Fixture;
 
-use App\Auth\LegacyPasswordHasher;
 use Authentication\PasswordHasher\DefaultPasswordHasher;
+use Authentication\PasswordHasher\LegacyPasswordHasher;
 use Cake\TestSuite\Fixture\TestFixture;
 
 /**
@@ -132,7 +132,7 @@ class UsersFixture extends TestFixture
         }
 
         // Add old-style password hash
-        $hasher = new LegacyPasswordHasher();
+        $hasher = new LegacyPasswordHasher(['hashType' => 'sha1']);
         $hash = $hasher->hash($password);
         $this->records[2]['password'] = $hash;
     }

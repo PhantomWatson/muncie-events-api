@@ -118,6 +118,7 @@ class EventsFixture extends TestFixture
             'description' => 'Event description.',
             'location' => 'Location name',
             'location_details' => 'Location details',
+            'location_slug' => '',
             'address' => 'Location address',
             'user_id' => 1,
             'category_id' => CategoriesFixture::DEFAULT_CATEGORY_ID,
@@ -286,16 +287,20 @@ class EventsFixture extends TestFixture
 
         $this->records[] = array_merge($defaultEvent, [
             'id' => self::EVENT_AT_MERGE_LOCATION_A,
+            'location_id' => LocationsFixture::LOCATION_WITH_NEIGHBORHOOD,
             'location' => self::MERGE_LOCATION_A,
             'location_slug' => self::MERGE_LOCATION_A_SLUG,
         ]);
         $this->records[] = array_merge($defaultEvent, [
             'id' => self::EVENT_AT_MERGE_LOCATION_A_2,
+            'date' => '2019-03-15',
+            'location_id' => LocationsFixture::LOCATION_WITH_NEIGHBORHOOD,
             'location' => self::MERGE_LOCATION_A,
             'location_slug' => self::MERGE_LOCATION_A_SLUG,
         ]);
         $this->records[] = array_merge($defaultEvent, [
             'id' => self::EVENT_AT_MERGE_LOCATION_B,
+            'location_id' => LocationsFixture::LOCATION_WITHOUT_AUTOSUGGEST,
             'location' => self::MERGE_LOCATION_B,
             'location_slug' => self::MERGE_LOCATION_B_SLUG,
         ]);

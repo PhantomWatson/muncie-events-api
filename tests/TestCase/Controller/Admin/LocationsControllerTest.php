@@ -3,10 +3,13 @@ namespace App\Test\TestCase\Controller\Admin;
 
 use App\Model\Entity\Event;
 use App\Test\Fixture\EventsFixture;
+use App\Test\Fixture\LocationsFixture;
+use App\Test\Fixture\NeighborhoodsFixture;
 use App\Test\Fixture\UsersFixture;
 use App\Test\TestCase\ApplicationTest;
 use Cake\ORM\TableRegistry;
 use Cake\TestSuite\IntegrationTestTrait;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * App\Controller\Admin\LocationsController Test Case
@@ -31,6 +34,8 @@ class LocationsControllerTest extends ApplicationTest
         'app.Tags',
         'app.EventsImages',
         'app.EventsTags',
+        'app.Locations',
+        'app.Neighborhoods',
     ];
 
     /**
@@ -67,7 +72,7 @@ class LocationsControllerTest extends ApplicationTest
     }
 
     /**
-     * Tests that an admin can view the index page and see the fixtures' location names
+     * Tests that the index page shows each location's details and the date of its most recent event
      *
      * @return void
      * @throws \PHPUnit\Exception
@@ -81,8 +86,87 @@ class LocationsControllerTest extends ApplicationTest
             'action' => 'index',
         ]);
         $this->assertResponseOk();
+
+        $locations = [];
+        foreach ($this->viewVariable('locations') as $location) {
+            $locations[$location->id] = $location;
+        }
+        $this->assertCount(3, $locations);
+
+        $location = $locations[LocationsFixture::LOCATION_WITH_NEIGHBORHOOD];
+        $this->assertEquals(NeighborhoodsFixture::NEIGHBORHOOD_NAME, $location->neighborhood->name);
+        $this->assertEquals('2019-03-15', $location->latest_event_date->format('Y-m-d'));
+        $this->assertNull($locations[LocationsFixture::LOCATION_WITHOUT_EVENTS]->latest_event_date);
+
         $this->assertResponseContains(EventsFixture::MERGE_LOCATION_A);
-        $this->assertResponseContains(EventsFixture::MERGE_LOCATION_B);
+        $this->assertResponseContains('100 Test Street');
+        $this->assertResponseContains(NeighborhoodsFixture::NEIGHBORHOOD_NAME);
+        $this->assertResponseContains('Mar 15, 2019');
+        $this->assertResponseContains('&#10003;');
+        $this->assertResponseContains('&#10007;');
+    }
+
+    /**
+     * Provides each sortable column and the ID of the location expected to be listed first
+     *
+     * @return array
+     */
+    public static function sortProvider(): array
+    {
+        return [
+            'address' => ['Locations.address', 'desc', LocationsFixture::LOCATION_WITHOUT_AUTOSUGGEST],
+            'autosuggest' => ['Locations.autosuggest', 'asc', LocationsFixture::LOCATION_WITHOUT_AUTOSUGGEST],
+            'latest event' => ['latest_event_date', 'desc', LocationsFixture::LOCATION_WITH_NEIGHBORHOOD],
+            'name' => ['Locations.name', 'desc', LocationsFixture::LOCATION_WITHOUT_EVENTS],
+            'neighborhood' => ['Neighborhoods.name', 'desc', LocationsFixture::LOCATION_WITH_NEIGHBORHOOD],
+        ];
+    }
+
+    /**
+     * Tests that the index page can be sorted by each of its columns
+     *
+     * @param string $sort Field to sort by
+     * @param string $direction Sort direction
+     * @param int $expectedFirstId ID of the location expected to be listed first
+     * @return void
+     * @throws \PHPUnit\Exception
+     */
+    #[DataProvider('sortProvider')]
+    public function testIndexSorting(string $sort, string $direction, int $expectedFirstId)
+    {
+        $this->session($this->getUserSession(UsersFixture::ADMIN_USER));
+        $this->get([
+            'prefix' => 'Admin',
+            'controller' => 'Locations',
+            'action' => 'index',
+            '?' => ['direction' => $direction, 'sort' => $sort],
+        ]);
+        $this->assertResponseOk();
+
+        $locations = iterator_to_array($this->viewVariable('locations'), false);
+        $this->assertEquals($expectedFirstId, $locations[0]->id);
+    }
+
+    /**
+     * Tests that the index page is paginated
+     *
+     * @return void
+     * @throws \PHPUnit\Exception
+     */
+    public function testIndexPagination()
+    {
+        $this->session($this->getUserSession(UsersFixture::ADMIN_USER));
+        $this->get([
+            'prefix' => 'Admin',
+            'controller' => 'Locations',
+            'action' => 'index',
+            '?' => ['limit' => 2, 'page' => 2],
+        ]);
+        $this->assertResponseOk();
+
+        $locations = iterator_to_array($this->viewVariable('locations'), false);
+        $this->assertCount(1, $locations);
+        $this->assertEquals(LocationsFixture::LOCATION_WITHOUT_EVENTS, $locations[0]->id);
     }
 
     /**
@@ -121,6 +205,7 @@ class LocationsControllerTest extends ApplicationTest
      */
     public function testMergeSuccess()
     {
+        $this->enableRetainFlashMessages();
         $this->session($this->getUserSession(UsersFixture::ADMIN_USER));
         $this->post(
             [
@@ -133,7 +218,12 @@ class LocationsControllerTest extends ApplicationTest
                 'destination_location' => EventsFixture::MERGE_LOCATION_B,
             ]
         );
-        $this->assertRedirect();
+        $this->assertResponseOk();
+        $this->assertFlashMessage(sprintf(
+            'Updated 2 events from "%s" to "%s".',
+            EventsFixture::MERGE_LOCATION_A,
+            EventsFixture::MERGE_LOCATION_B
+        ));
 
         $eventsTable = TableRegistry::getTableLocator()->get('Events');
         foreach ([EventsFixture::EVENT_AT_MERGE_LOCATION_A, EventsFixture::EVENT_AT_MERGE_LOCATION_A_2] as $eventId) {
@@ -152,6 +242,7 @@ class LocationsControllerTest extends ApplicationTest
      */
     public function testMergeFailsWhenTargetAndDestinationAreTheSame()
     {
+        $this->enableRetainFlashMessages();
         $this->session($this->getUserSession(UsersFixture::ADMIN_USER));
         $this->post(
             [
@@ -164,7 +255,8 @@ class LocationsControllerTest extends ApplicationTest
                 'destination_location' => EventsFixture::MERGE_LOCATION_A,
             ]
         );
-        $this->assertRedirect();
+        $this->assertResponseOk();
+        $this->assertFlashMessage('Cannot merge "' . EventsFixture::MERGE_LOCATION_A . '" into itself.');
 
         $eventsTable = TableRegistry::getTableLocator()->get('Events');
         /** @var Event $event */
@@ -180,6 +272,7 @@ class LocationsControllerTest extends ApplicationTest
      */
     public function testMergeFailsWithBlankLocation()
     {
+        $this->enableRetainFlashMessages();
         $this->session($this->getUserSession(UsersFixture::ADMIN_USER));
         $this->post(
             [
@@ -192,7 +285,8 @@ class LocationsControllerTest extends ApplicationTest
                 'destination_location' => EventsFixture::MERGE_LOCATION_B,
             ]
         );
-        $this->assertRedirect();
+        $this->assertResponseOk();
+        $this->assertFlashMessage('No target location was selected.');
 
         $eventsTable = TableRegistry::getTableLocator()->get('Events');
         /** @var Event $event */
@@ -208,6 +302,7 @@ class LocationsControllerTest extends ApplicationTest
      */
     public function testMergeFailsWithUnknownLocation()
     {
+        $this->enableRetainFlashMessages();
         $this->session($this->getUserSession(UsersFixture::ADMIN_USER));
         $this->post(
             [
@@ -220,7 +315,8 @@ class LocationsControllerTest extends ApplicationTest
                 'destination_location' => EventsFixture::MERGE_LOCATION_B,
             ]
         );
-        $this->assertRedirect();
+        $this->assertResponseOk();
+        $this->assertFlashMessage('The location "Nonexistent Location" could not be found.');
 
         $eventsTable = TableRegistry::getTableLocator()->get('Events');
         /** @var Event $event */
@@ -236,6 +332,7 @@ class LocationsControllerTest extends ApplicationTest
      */
     public function testMergeFailsWithVirtualLocation()
     {
+        $this->enableRetainFlashMessages();
         $this->session($this->getUserSession(UsersFixture::ADMIN_USER));
         $this->post(
             [
@@ -248,11 +345,31 @@ class LocationsControllerTest extends ApplicationTest
                 'destination_location' => EventsFixture::MERGE_LOCATION_B,
             ]
         );
-        $this->assertRedirect();
+        $this->assertResponseOk();
+        $this->assertFlashMessage('"' . Event::VIRTUAL_LOCATION . '" cannot be part of a location merge.');
 
         $eventsTable = TableRegistry::getTableLocator()->get('Events');
         /** @var Event $event */
         $event = $eventsTable->get(EventsFixture::EVENT_AT_MERGE_LOCATION_B);
         $this->assertEquals(EventsFixture::MERGE_LOCATION_B, $event->location);
+    }
+
+    /**
+     * Tests that an admin can view the merge form, which lists the names of events' locations
+     *
+     * @return void
+     * @throws \PHPUnit\Exception
+     */
+    public function testMergeForm()
+    {
+        $this->session($this->getUserSession(UsersFixture::ADMIN_USER));
+        $this->get([
+            'prefix' => 'Admin',
+            'controller' => 'Locations',
+            'action' => 'merge',
+        ]);
+        $this->assertResponseOk();
+        $this->assertResponseContains(EventsFixture::MERGE_LOCATION_A);
+        $this->assertResponseContains(EventsFixture::MERGE_LOCATION_B);
     }
 }

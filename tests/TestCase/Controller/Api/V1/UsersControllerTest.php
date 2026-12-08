@@ -1,10 +1,10 @@
 <?php
 namespace App\Test\TestCase\Controller\Api\V1;
 
-use App\Auth\LegacyPasswordHasher;
 use App\Model\Entity\User;
 use App\Test\Fixture\UsersFixture;
 use App\Test\TestCase\ApplicationTest;
+use Authentication\PasswordHasher\LegacyPasswordHasher;
 use Cake\Core\Configure;
 use Cake\ORM\TableRegistry;
 use Cake\TestSuite\EmailTrait;
@@ -692,7 +692,7 @@ class UsersControllerTest extends ApplicationTest
         $this->patch($this->updatePasswordUrl, $data);
         $this->assertResponseCode(204);
 
-        $passwordHash = (new LegacyPasswordHasher())->hash($data['password']);
+        $passwordHash = (new LegacyPasswordHasher(['hashType' => 'sha1']))->hash($data['password']);
         $usersTable = TableRegistry::getTableLocator()->get('Users');
         $userIsUpdated = $usersTable->exists([
             'id' => $this->updatingUserId,
