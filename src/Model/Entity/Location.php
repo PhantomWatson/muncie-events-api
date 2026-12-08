@@ -16,6 +16,7 @@ use Cake\ORM\Entity;
  * @property \Cake\I18n\DateTime|null $modified
  *
  * @property \App\Model\Entity\Neighborhood|null $neighborhood
+ * @property \Cake\I18n\Date|null $latest_event_date Only set when selected by a query
  */
 class Location extends Entity
 {

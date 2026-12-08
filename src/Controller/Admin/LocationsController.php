@@ -17,9 +17,30 @@ class LocationsController extends AdminController
      */
     public function index(): void
     {
+        $locationsTable = $this->fetchTable('Locations');
+        $query = $locationsTable->find();
+        $latestEventDate = $this->Events
+            ->find()
+            ->select(['latest' => $query->func()->max('Events.date')])
+            ->where(['Events.location_id' => $query->identifier('Locations.id')]);
+        $query
+            ->select(['latest_event_date' => $latestEventDate])
+            ->enableAutoFields()
+            ->contain(['Neighborhoods']);
+        $query->getSelectTypeMap()->addDefaults(['latest_event_date' => 'date']);
+
         $this->set([
+            'locations' => $this->paginate($query, [
+                'order' => ['Locations.name' => 'asc'],
+                'sortableFields' => [
+                    'Locations.address',
+                    'Locations.autosuggest',
+                    'Locations.name',
+                    'Neighborhoods.name',
+                    'latest_event_date',
+                ],
+            ]),
             'pageTitle' => 'Manage Locations',
-            'locationNames' => $this->Events->getUniqueLocationNames(),
         ]);
     }
 
