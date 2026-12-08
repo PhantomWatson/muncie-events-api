@@ -3,6 +3,10 @@
  */
 class AdminLocations {
     constructor() {
+        // Checked merge checkboxes, in the order they were checked. The first one's location is retained.
+        this.selected = [];
+        this.setupMergeForm();
+
         document.querySelectorAll('tr[data-url]').forEach((row) => {
             row.querySelectorAll('[data-field="name"], [data-field="address"]').forEach((cell) => {
                 cell.querySelector('button').addEventListener('click', () => this.showInput(row, cell));
@@ -20,11 +24,79 @@ class AdminLocations {
         });
     }
 
+    setupMergeForm() {
+        document.querySelectorAll('.js-merge').forEach((checkbox) => {
+            checkbox.addEventListener('change', () => {
+                this.selected = this.selected.filter((selected) => selected !== checkbox);
+                if (checkbox.checked) {
+                    this.selected.push(checkbox);
+                }
+                this.updateSelection();
+            });
+        });
+
+        document.getElementById('merge-form').addEventListener('submit', (event) => {
+            if (!this.confirmMerge()) {
+                event.preventDefault();
+            }
+        });
+    }
+
+    /**
+     * Updates row colors, checkbox labels, and the merge button to reflect which locations are selected
+     */
+    updateSelection() {
+        this.selected = this.selected.filter((checkbox) => checkbox.isConnected);
+
+        document.querySelectorAll('.js-merge').forEach((checkbox) => {
+            const position = this.selected.indexOf(checkbox);
+            const row = checkbox.closest('tr');
+            row.classList.toggle('table-danger', position > 0);
+            row.classList.toggle('table-success', position === 0);
+
+            // Don't rely on color alone to convey which location will be retained
+            let status = '';
+            if (position === 0) {
+                status = ' (will be retained)';
+            } else if (position > 0) {
+                status = ' (will be merged and deleted)';
+            }
+            checkbox.setAttribute('aria-label', `Merge ${checkbox.dataset.name}${status}`);
+            checkbox.title = status.trim();
+        });
+
+        const hasSelection = this.selected.length > 0;
+        document.getElementById('merge-button').hidden = !hasSelection;
+        document.getElementById('merge-heading').hidden = hasSelection;
+        document.querySelector('#merge-form [name="retain_id"]').value = this.selected[0]?.value ?? '';
+    }
+
+    /**
+     * @returns {boolean} TRUE if the merge form should be submitted
+     */
+    confirmMerge() {
+        if (this.selected.length < 2) {
+            alert('Select at least two locations to merge.');
+
+            return false;
+        }
+
+        const {address, name} = this.selected[0].dataset;
+        const retained = address ? `${name} (${address})` : name;
+        const count = this.selected.length - 1;
+        const others = count === 1 ? 'location' : 'locations';
+
+        return confirm(
+            `Merge all selected locations into "${retained}", which will be retained?\n\n`
+            + `${count} other ${others} will be deleted, and their events will be moved. This cannot be undone.`
+        );
+    }
+
     /**
      * Replaces a cell's button with a text input. Enter saves and Escape cancels.
      *
      * @param {HTMLTableRowElement} row
-     * @param {HTMLTableCellElement} cell
+     * @param {HTMLElement} cell
      */
     showInput(row, cell) {
         const button = cell.querySelector('button');
@@ -40,7 +112,7 @@ class AdminLocations {
      * Replaces a cell's button with a neighborhood menu. Choosing an option saves and Escape cancels.
      *
      * @param {HTMLTableRowElement} row
-     * @param {HTMLTableCellElement} cell
+     * @param {HTMLElement} cell
      */
     showSelect(row, cell) {
         const button = cell.querySelector('button');
@@ -71,7 +143,7 @@ class AdminLocations {
      * Swaps a form control into a cell in place of its button
      *
      * @param {HTMLTableRowElement} row
-     * @param {HTMLTableCellElement} cell
+     * @param {HTMLElement} cell
      * @param {HTMLInputElement|HTMLSelectElement} control
      * @param {HTMLButtonElement} button
      */
@@ -100,7 +172,7 @@ class AdminLocations {
      * Saves the control's value, then restores the button with an indication of success or failure
      *
      * @param {HTMLTableRowElement} row
-     * @param {HTMLTableCellElement} cell
+     * @param {HTMLElement} cell
      * @param {HTMLInputElement|HTMLSelectElement} control
      * @param {HTMLButtonElement} button
      */
@@ -116,6 +188,10 @@ class AdminLocations {
                 ? (location[field] === null ? null : control.selectedOptions[0].text)
                 : location[field];
             this.updateButton(cell, button, location[field], text);
+            if (field === 'address' || field === 'name') {
+                row.querySelector('.js-merge').dataset[field] = location[field] ?? '';
+                this.updateSelection();
+            }
             if (field === 'name') {
                 row.querySelector('[data-field="autosuggest"] button')
                     .setAttribute('aria-label', `Autosuggest ${location.name}`);
@@ -188,6 +264,7 @@ class AdminLocations {
         // Keep keyboard users' place in the table
         const neighbor = row.nextElementSibling ?? row.previousElementSibling;
         row.remove();
+        this.updateSelection();
         neighbor?.querySelector('.js-delete')?.focus();
     }
 

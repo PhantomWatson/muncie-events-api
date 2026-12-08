@@ -133,7 +133,6 @@ class LocationsController extends AdminController
             'locations' => $this->paginate($query, [
                 'order' => ['Locations.name' => 'asc'],
                 'sortableFields' => [
-                    'Locations.address',
                     'Locations.autosuggest',
                     'Locations.name',
                     'Neighborhoods.name',

@@ -3,9 +3,11 @@ namespace App\Model\Table;
 
 use App\Model\Entity\Event;
 use App\Model\Entity\Tag;
+use ArrayObject;
 use Cake\Cache\Cache;
 use Cake\Core\Configure;
 use Cake\Database\Expression\QueryExpression;
+use Cake\Event\EventInterface;
 use Cake\Http\Exception\BadRequestException;
 use Cake\Http\Exception\InternalErrorException;
 use Cake\I18n\DateTime;

@@ -1,6 +1,9 @@
 <?php
 namespace App\Model\Table;
 
+use App\Model\Entity\Event;
+use App\Model\Entity\Location;
+use Cake\I18n\DateTime;
 use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
 use Cake\Validation\Validator;
@@ -88,5 +91,30 @@ class LocationsTable extends Table
         ]);
 
         return $rules;
+    }
+
+    /**
+     * Moves the events of other locations to the retained location, then deletes those other locations
+     *
+     * @param \App\Model\Entity\Location $retained Location to keep
+     * @param \App\Model\Entity\Location[] $merged Locations to delete, not including the retained location
+     * @return int Number of events moved
+     * @throws \Exception
+     */
+    public function mergeInto(Location $retained, array $merged): int
+    {
+        // A single query, since the events table uses MyISAM and can't be rolled back by a transaction
+        $count = $this->Events->getTarget()->updateAll(
+            [
+                'location' => $retained->name,
+                'location_id' => $retained->id,
+                'location_slug' => Event::getLocationSlug($retained->name),
+                'modified' => DateTime::now(),
+            ],
+            ['location_id IN' => array_column($merged, 'id')]
+        );
+        $this->deleteManyOrFail($merged);
+
+        return $count;
     }
 }
