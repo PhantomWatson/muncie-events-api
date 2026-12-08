@@ -117,7 +117,6 @@ class LocationsControllerTest extends ApplicationTest
     public static function sortProvider(): array
     {
         return [
-            'address' => ['Locations.address', 'desc', LocationsFixture::LOCATION_WITHOUT_AUTOSUGGEST],
             'autosuggest' => ['Locations.autosuggest', 'asc', LocationsFixture::LOCATION_WITHOUT_AUTOSUGGEST],
             'latest event' => ['latest_event_date', 'desc', LocationsFixture::LOCATION_WITH_NEIGHBORHOOD],
             'name' => ['Locations.name', 'desc', LocationsFixture::LOCATION_WITHOUT_EVENTS],
@@ -230,212 +229,8 @@ class LocationsControllerTest extends ApplicationTest
             '?' => ['filter' => 'venue', 'limit' => 1],
         ]);
         $this->assertResponseOk();
-        $this->assertResponseRegExp('/href="[^"]*filter=venue[^"]*sort=Locations\.address/');
+        $this->assertResponseRegExp('/href="[^"]*filter=venue[^"]*sort=Locations\.name/');
         $this->assertResponseRegExp('/data-url="[^"]*filter=venue[^"]*page=2|data-url="[^"]*page=2[^"]*filter=venue/');
-    }
-
-    /**
-     * Tests that a non-admin user is redirected away from the merge action, and that no events are changed
-     *
-     * @return void
-     * @throws \PHPUnit\Exception
-     */
-    public function testMergeRequiresAdmin()
-    {
-        $this->session($this->getUserSession(UsersFixture::USER_NOT_SUBSCRIBED));
-        $this->post(
-            [
-                'prefix' => 'Admin',
-                'controller' => 'Locations',
-                'action' => 'merge',
-            ],
-            [
-                'target_location' => EventsFixture::MERGE_LOCATION_A,
-                'destination_location' => EventsFixture::MERGE_LOCATION_B,
-            ]
-        );
-        $this->assertRedirect();
-
-        $eventsTable = TableRegistry::getTableLocator()->get('Events');
-        /** @var Event $event */
-        $event = $eventsTable->get(EventsFixture::EVENT_AT_MERGE_LOCATION_A);
-        $this->assertEquals(EventsFixture::MERGE_LOCATION_A, $event->location);
-    }
-
-    /**
-     * Tests a successful merge as an admin
-     *
-     * @return void
-     * @throws \PHPUnit\Exception
-     */
-    public function testMergeSuccess()
-    {
-        $this->enableRetainFlashMessages();
-        $this->session($this->getUserSession(UsersFixture::ADMIN_USER));
-        $this->post(
-            [
-                'prefix' => 'Admin',
-                'controller' => 'Locations',
-                'action' => 'merge',
-            ],
-            [
-                'target_location' => EventsFixture::MERGE_LOCATION_A,
-                'destination_location' => EventsFixture::MERGE_LOCATION_B,
-            ]
-        );
-        $this->assertResponseOk();
-        $this->assertFlashMessage(sprintf(
-            'Updated 2 events from "%s" to "%s".',
-            EventsFixture::MERGE_LOCATION_A,
-            EventsFixture::MERGE_LOCATION_B
-        ));
-
-        $eventsTable = TableRegistry::getTableLocator()->get('Events');
-        foreach ([EventsFixture::EVENT_AT_MERGE_LOCATION_A, EventsFixture::EVENT_AT_MERGE_LOCATION_A_2] as $eventId) {
-            /** @var Event $event */
-            $event = $eventsTable->get($eventId);
-            $this->assertEquals(EventsFixture::MERGE_LOCATION_B, $event->location);
-            $this->assertEquals(EventsFixture::MERGE_LOCATION_B_SLUG, $event->location_slug);
-        }
-    }
-
-    /**
-     * Tests that merging is rejected when the target and destination are the same
-     *
-     * @return void
-     * @throws \PHPUnit\Exception
-     */
-    public function testMergeFailsWhenTargetAndDestinationAreTheSame()
-    {
-        $this->enableRetainFlashMessages();
-        $this->session($this->getUserSession(UsersFixture::ADMIN_USER));
-        $this->post(
-            [
-                'prefix' => 'Admin',
-                'controller' => 'Locations',
-                'action' => 'merge',
-            ],
-            [
-                'target_location' => EventsFixture::MERGE_LOCATION_A,
-                'destination_location' => EventsFixture::MERGE_LOCATION_A,
-            ]
-        );
-        $this->assertResponseOk();
-        $this->assertFlashMessage('Cannot merge "' . EventsFixture::MERGE_LOCATION_A . '" into itself.');
-
-        $eventsTable = TableRegistry::getTableLocator()->get('Events');
-        /** @var Event $event */
-        $event = $eventsTable->get(EventsFixture::EVENT_AT_MERGE_LOCATION_A);
-        $this->assertEquals(EventsFixture::MERGE_LOCATION_A, $event->location);
-    }
-
-    /**
-     * Tests that merging is rejected when either location name is blank
-     *
-     * @return void
-     * @throws \PHPUnit\Exception
-     */
-    public function testMergeFailsWithBlankLocation()
-    {
-        $this->enableRetainFlashMessages();
-        $this->session($this->getUserSession(UsersFixture::ADMIN_USER));
-        $this->post(
-            [
-                'prefix' => 'Admin',
-                'controller' => 'Locations',
-                'action' => 'merge',
-            ],
-            [
-                'target_location' => '',
-                'destination_location' => EventsFixture::MERGE_LOCATION_B,
-            ]
-        );
-        $this->assertResponseOk();
-        $this->assertFlashMessage('No target location was selected.');
-
-        $eventsTable = TableRegistry::getTableLocator()->get('Events');
-        /** @var Event $event */
-        $event = $eventsTable->get(EventsFixture::EVENT_AT_MERGE_LOCATION_A);
-        $this->assertEquals(EventsFixture::MERGE_LOCATION_A, $event->location);
-    }
-
-    /**
-     * Tests that merging is rejected when a location name doesn't match any known location
-     *
-     * @return void
-     * @throws \PHPUnit\Exception
-     */
-    public function testMergeFailsWithUnknownLocation()
-    {
-        $this->enableRetainFlashMessages();
-        $this->session($this->getUserSession(UsersFixture::ADMIN_USER));
-        $this->post(
-            [
-                'prefix' => 'Admin',
-                'controller' => 'Locations',
-                'action' => 'merge',
-            ],
-            [
-                'target_location' => 'Nonexistent Location',
-                'destination_location' => EventsFixture::MERGE_LOCATION_B,
-            ]
-        );
-        $this->assertResponseOk();
-        $this->assertFlashMessage('The location "Nonexistent Location" could not be found.');
-
-        $eventsTable = TableRegistry::getTableLocator()->get('Events');
-        /** @var Event $event */
-        $event = $eventsTable->get(EventsFixture::EVENT_AT_MERGE_LOCATION_B);
-        $this->assertEquals(EventsFixture::MERGE_LOCATION_B, $event->location);
-    }
-
-    /**
-     * Tests that the virtual event location cannot be part of a merge
-     *
-     * @return void
-     * @throws \PHPUnit\Exception
-     */
-    public function testMergeFailsWithVirtualLocation()
-    {
-        $this->enableRetainFlashMessages();
-        $this->session($this->getUserSession(UsersFixture::ADMIN_USER));
-        $this->post(
-            [
-                'prefix' => 'Admin',
-                'controller' => 'Locations',
-                'action' => 'merge',
-            ],
-            [
-                'target_location' => Event::VIRTUAL_LOCATION,
-                'destination_location' => EventsFixture::MERGE_LOCATION_B,
-            ]
-        );
-        $this->assertResponseOk();
-        $this->assertFlashMessage('"' . Event::VIRTUAL_LOCATION . '" cannot be part of a location merge.');
-
-        $eventsTable = TableRegistry::getTableLocator()->get('Events');
-        /** @var Event $event */
-        $event = $eventsTable->get(EventsFixture::EVENT_AT_MERGE_LOCATION_B);
-        $this->assertEquals(EventsFixture::MERGE_LOCATION_B, $event->location);
-    }
-
-    /**
-     * Tests that an admin can view the merge form, which lists the names of events' locations
-     *
-     * @return void
-     * @throws \PHPUnit\Exception
-     */
-    public function testMergeForm()
-    {
-        $this->session($this->getUserSession(UsersFixture::ADMIN_USER));
-        $this->get([
-            'prefix' => 'Admin',
-            'controller' => 'Locations',
-            'action' => 'merge',
-        ]);
-        $this->assertResponseOk();
-        $this->assertResponseContains(EventsFixture::MERGE_LOCATION_A);
-        $this->assertResponseContains(EventsFixture::MERGE_LOCATION_B);
     }
 
     /**
@@ -599,6 +394,171 @@ class LocationsControllerTest extends ApplicationTest
             'action' => 'delete',
             LocationsFixture::LOCATION_WITH_NEIGHBORHOOD,
         ]);
+    }
+
+    /**
+     * Tests that merging moves events to the retained location and deletes the others
+     *
+     * @return void
+     * @throws \PHPUnit\Exception
+     */
+    public function testMergeSelectedSuccess()
+    {
+        $this->enableRetainFlashMessages();
+        $this->sendMergeSelected(
+            LocationsFixture::LOCATION_WITH_NEIGHBORHOOD,
+            [
+                LocationsFixture::LOCATION_WITH_NEIGHBORHOOD,
+                LocationsFixture::LOCATION_WITHOUT_AUTOSUGGEST,
+                LocationsFixture::LOCATION_WITHOUT_EVENTS,
+            ]
+        );
+        $this->assertRedirectContains('/admin/locations');
+        $this->assertFlashMessage(sprintf(
+            'Merged 2 locations into "%s" and moved 1 event.',
+            EventsFixture::MERGE_LOCATION_A
+        ));
+
+        $locationsTable = TableRegistry::getTableLocator()->get('Locations');
+        $this->assertEquals(
+            [LocationsFixture::LOCATION_WITH_NEIGHBORHOOD],
+            $locationsTable->find()->all()->extract('id')->toList()
+        );
+
+        /** @var Event $event */
+        $event = TableRegistry::getTableLocator()->get('Events')->get(EventsFixture::EVENT_AT_MERGE_LOCATION_B);
+        $this->assertSame(LocationsFixture::LOCATION_WITH_NEIGHBORHOOD, $event->location_id);
+        $this->assertEquals(EventsFixture::MERGE_LOCATION_A, $event->location);
+        $this->assertEquals(EventsFixture::MERGE_LOCATION_A_SLUG, $event->location_slug);
+    }
+
+    /**
+     * Provides invalid merge selections and the expected error messages
+     *
+     * @return array
+     */
+    public static function invalidMergeProvider(): array
+    {
+        $retained = LocationsFixture::LOCATION_WITH_NEIGHBORHOOD;
+
+        return [
+            'only one location' => [$retained, [$retained], 'Select at least two locations to merge.'],
+            'retained location not selected' => [
+                $retained,
+                [LocationsFixture::LOCATION_WITHOUT_AUTOSUGGEST, LocationsFixture::LOCATION_WITHOUT_EVENTS],
+                'Select at least two locations to merge.',
+            ],
+            'unknown location' => [
+                $retained,
+                [$retained, LocationsFixture::LOCATION_WITHOUT_AUTOSUGGEST, 999999],
+                'Nothing was merged, because a selected location no longer exists.',
+            ],
+        ];
+    }
+
+    /**
+     * Tests that nothing is merged when the selection is invalid
+     *
+     * @param int $retainedId ID of the location to retain
+     * @param int[] $selectedIds IDs of the selected locations
+     * @param string $message Expected error message
+     * @return void
+     * @throws \PHPUnit\Exception
+     */
+    #[DataProvider('invalidMergeProvider')]
+    public function testMergeSelectedFails(int $retainedId, array $selectedIds, string $message)
+    {
+        $this->enableRetainFlashMessages();
+        $this->sendMergeSelected($retainedId, $selectedIds);
+        $this->assertRedirect();
+        $this->assertFlashMessage($message);
+        $this->assertEquals(3, TableRegistry::getTableLocator()->get('Locations')->find()->count());
+    }
+
+    /**
+     * Provides retained location names that prevent a merge, and the expected error messages
+     *
+     * @return array
+     */
+    public static function invalidRetainedNameProvider(): array
+    {
+        return [
+            'name too long for events' => [
+                str_repeat('a', 101),
+                'Nothing was merged. Shorten the retained location\'s name to 100 characters or fewer.',
+            ],
+            'virtual location mixed with physical' => [
+                Event::VIRTUAL_LOCATION,
+                '"' . Event::VIRTUAL_LOCATION . '" locations can only be merged with each other.',
+            ],
+        ];
+    }
+
+    /**
+     * Tests that nothing is merged when the retained location's name doesn't allow it
+     *
+     * @param string $name Name of the retained location
+     * @param string $message Expected error message
+     * @return void
+     * @throws \PHPUnit\Exception
+     */
+    #[DataProvider('invalidRetainedNameProvider')]
+    public function testMergeSelectedFailsWithRetainedName(string $name, string $message)
+    {
+        $location = $this->getLocation();
+        $location->name = $name;
+        TableRegistry::getTableLocator()->get('Locations')->saveOrFail($location);
+
+        $this->enableRetainFlashMessages();
+        $this->sendMergeSelected(
+            LocationsFixture::LOCATION_WITH_NEIGHBORHOOD,
+            [LocationsFixture::LOCATION_WITH_NEIGHBORHOOD, LocationsFixture::LOCATION_WITHOUT_AUTOSUGGEST]
+        );
+        $this->assertRedirect();
+        $this->assertFlashMessage($message);
+        $this->assertEquals(3, TableRegistry::getTableLocator()->get('Locations')->find()->count());
+    }
+
+    /**
+     * Tests that a non-admin user cannot merge locations
+     *
+     * @return void
+     * @throws \PHPUnit\Exception
+     */
+    public function testMergeSelectedRequiresAdmin()
+    {
+        $this->sendMergeSelected(
+            LocationsFixture::LOCATION_WITH_NEIGHBORHOOD,
+            [LocationsFixture::LOCATION_WITH_NEIGHBORHOOD, LocationsFixture::LOCATION_WITHOUT_AUTOSUGGEST],
+            UsersFixture::USER_NOT_SUBSCRIBED
+        );
+        $this->assertRedirect();
+        $this->assertEquals(3, TableRegistry::getTableLocator()->get('Locations')->find()->count());
+    }
+
+    /**
+     * Sends a request to merge the selected locations
+     *
+     * @param int $retainedId ID of the location to retain
+     * @param int[] $selectedIds IDs of the selected locations
+     * @param int $userId ID of the logged-in user
+     * @return void
+     * @throws \PHPUnit\Exception
+     */
+    private function sendMergeSelected(
+        int $retainedId,
+        array $selectedIds,
+        int $userId = UsersFixture::ADMIN_USER
+    ): void {
+        $this->session($this->getUserSession($userId));
+        $this->post(
+            [
+                'prefix' => 'Admin',
+                'controller' => 'Locations',
+                'action' => 'mergeSelected',
+            ],
+            ['location_ids' => $selectedIds, 'retain_id' => $retainedId]
+        );
     }
 
     /**
