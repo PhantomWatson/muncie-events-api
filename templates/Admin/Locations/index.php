@@ -7,8 +7,7 @@
  * @var string $pageTitle
  */
 $columns = [
-    'Locations.name' => 'Name',
-    'Locations.address' => 'Address',
+    'Locations.name' => 'Location',
     'Neighborhoods.name' => 'Neighborhood',
     'Locations.autosuggest' => 'Autosuggest',
     'latest_event_date' => 'Latest event',
@@ -101,20 +100,22 @@ if ($filter !== '') {
                             value="<?= $location->id ?>"
                         >
                     </td>
-                    <?php foreach (['name' => 'Name', 'address' => 'Address'] as $field => $label) : ?>
-                        <td data-field="<?= $field ?>" data-label="<?= $label ?>">
-                            <button
-                                aria-label="Edit <?= strtolower($label) ?>: <?= h($location->$field ?? 'none') ?>"
-                                class="btn btn-link p-0 text-left"
-                                data-value="<?= h($location->$field) ?>"
-                                type="button"
-                            >
-                                <?= $location->$field === null || $location->$field === ''
-                                    ? '<em>Add ' . strtolower($label) . '</em>'
-                                    : h($location->$field) ?>
-                            </button>
-                        </td>
-                    <?php endforeach; ?>
+                    <td>
+                        <?php foreach (['name' => 'Name', 'address' => 'Address'] as $field => $label) : ?>
+                            <div data-field="<?= $field ?>" data-label="<?= $label ?>">
+                                <button
+                                    aria-label="Edit <?= strtolower($label) ?>: <?= h($location->$field ?? 'none') ?>"
+                                    class="btn btn-link p-0 text-left"
+                                    data-value="<?= h($location->$field) ?>"
+                                    type="button"
+                                >
+                                    <?= $location->$field === null || $location->$field === ''
+                                        ? '<em>Add ' . strtolower($label) . '</em>'
+                                        : h($location->$field) ?>
+                                </button>
+                            </div>
+                        <?php endforeach; ?>
+                    </td>
                     <td data-field="neighborhood_id" data-label="Neighborhood">
                         <button
                             aria-label="Edit neighborhood: <?= h($location->neighborhood?->name ?? 'none') ?>"
@@ -159,7 +160,8 @@ if ($filter !== '') {
                                 'controller' => 'Events',
                                 'action' => 'location',
                                 $location->slug,
-                            ]
+                            ],
+                            ['title' => 'View events at this location']
                         ) ?>
                     </td>
                 </tr>
