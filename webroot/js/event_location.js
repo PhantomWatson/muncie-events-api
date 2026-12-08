@@ -168,7 +168,8 @@ class EventLocationFields {
         this.loadingIndicator.hidden = true;
         if (locations === null) {
             this.resolvedName = null;
-            this.status.textContent = 'This location could not be looked up. It will be checked when you submit.';
+            this.status.textContent = '';
+            console.error('This location could not be looked up. It will be checked when you submit.');
         } else if (locations.length) {
             this.nameInput.value = locations[0].name;
             this.resolvedName = locations[0].name;
@@ -244,7 +245,7 @@ class EventLocationFields {
      * "Creating a new location" mode
      */
     showNew() {
-        this.status.textContent = 'This is a new location. It will be added when you submit this event.';
+        this.status.textContent = '';
     }
 
     showSelectedNeighborhood() {
