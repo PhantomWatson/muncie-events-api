@@ -45,13 +45,19 @@ class LocationsController extends AdminController
     }
 
     /**
-     * Renames every event at the target location to the destination location, and redirects back to the
-     * management page
+     * Renames every event at the target location to the destination location
      *
      * @return void
      */
     public function merge(): void
     {
+        // Set before validating, since failed validation returns early and still renders the form
+        $locationNames = $this->Events->getUniqueLocationNames();
+        $this->set([
+            'locationNames' => $locationNames,
+            'pageTitle' => 'Merge Locations',
+        ]);
+
         if ($this->request->is('post')) {
             $targetLocation = trim((string)$this->request->getData('target_location'));
             $destinationLocation = trim((string)$this->request->getData('destination_location'));
@@ -72,7 +78,6 @@ class LocationsController extends AdminController
                 $this->Flash->error('"' . Event::VIRTUAL_LOCATION . '" cannot be part of a location merge.');
                 return;
             }
-            $locationNames = $this->Events->getUniqueLocationNames();
             if (!in_array($targetLocation, $locationNames, true)) {
                 $this->Flash->error("The location \"$targetLocation\" could not be found.");
                 return;
@@ -90,11 +95,9 @@ class LocationsController extends AdminController
                 $targetLocation,
                 $destinationLocation
             ));
-        }
 
-        $this->set([
-            'locationNames' => $this->Events->getUniqueLocationNames(),
-            'pageTitle' => 'Merge Locations'
-        ]);
+            // The merge removed a name from the list
+            $this->set('locationNames', $this->Events->getUniqueLocationNames());
+        }
     }
 }
