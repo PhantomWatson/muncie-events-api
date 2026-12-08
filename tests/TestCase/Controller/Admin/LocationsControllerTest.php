@@ -98,6 +98,8 @@ class LocationsControllerTest extends ApplicationTest
         $this->assertEquals(NeighborhoodsFixture::NEIGHBORHOOD_NAME, $location->neighborhood->name);
         $this->assertEquals('2019-03-15', $location->latest_event_date->format('Y-m-d'));
         $this->assertNull($locations[LocationsFixture::LOCATION_WITHOUT_EVENTS]->latest_event_date);
+        $this->assertSame(2, $location->event_count);
+        $this->assertSame(0, $locations[LocationsFixture::LOCATION_WITHOUT_EVENTS]->event_count);
 
         $this->assertResponseContains(EventsFixture::MERGE_LOCATION_A);
         $this->assertResponseContains('100 Test Street');
@@ -524,6 +526,79 @@ class LocationsControllerTest extends ApplicationTest
         $this->sendEdit(['name' => 'Renamed Venue'], UsersFixture::USER_NOT_SUBSCRIBED);
         $this->assertRedirect();
         $this->assertEquals(EventsFixture::MERGE_LOCATION_A, $this->getLocation()->name);
+    }
+
+    /**
+     * Tests that deleting a location also deletes its events, and only its events
+     *
+     * @return void
+     * @throws \PHPUnit\Exception
+     */
+    public function testDeleteSuccess()
+    {
+        $eventsTable = TableRegistry::getTableLocator()->get('Events');
+        $eventCount = $eventsTable->find()->count();
+
+        $this->sendDelete();
+        $this->assertResponseOk();
+
+        $this->assertFalse(
+            TableRegistry::getTableLocator()
+                ->get('Locations')
+                ->exists(['id' => LocationsFixture::LOCATION_WITH_NEIGHBORHOOD])
+        );
+        $this->assertFalse($eventsTable->exists(['id' => EventsFixture::EVENT_AT_MERGE_LOCATION_A]));
+        $this->assertFalse($eventsTable->exists(['id' => EventsFixture::EVENT_AT_MERGE_LOCATION_A_2]));
+        $this->assertTrue($eventsTable->exists(['id' => EventsFixture::EVENT_AT_MERGE_LOCATION_B]));
+        $this->assertEquals($eventCount - 2, $eventsTable->find()->count());
+    }
+
+    /**
+     * Tests that delete requests lacking the AJAX header are rejected, as protection against CSRF
+     *
+     * @return void
+     * @throws \PHPUnit\Exception
+     */
+    public function testDeleteRequiresAjax()
+    {
+        $this->sendDelete(UsersFixture::ADMIN_USER, []);
+        $this->assertResponseCode(400);
+        $this->assertEquals(EventsFixture::MERGE_LOCATION_A, $this->getLocation()->name);
+    }
+
+    /**
+     * Tests that a non-admin user cannot delete locations
+     *
+     * @return void
+     * @throws \PHPUnit\Exception
+     */
+    public function testDeleteRequiresAdmin()
+    {
+        $this->sendDelete(UsersFixture::USER_NOT_SUBSCRIBED);
+        $this->assertRedirect();
+        $this->assertEquals(EventsFixture::MERGE_LOCATION_A, $this->getLocation()->name);
+    }
+
+    /**
+     * Sends a request to delete a location
+     *
+     * @param int $userId ID of the logged-in user
+     * @param array $headers Request headers
+     * @return void
+     * @throws \PHPUnit\Exception
+     */
+    private function sendDelete(
+        int $userId = UsersFixture::ADMIN_USER,
+        array $headers = ['X-Requested-With' => 'XMLHttpRequest']
+    ): void {
+        $this->session($this->getUserSession($userId));
+        $this->configRequest(['headers' => $headers]);
+        $this->delete([
+            'prefix' => 'Admin',
+            'controller' => 'Locations',
+            'action' => 'delete',
+            LocationsFixture::LOCATION_WITH_NEIGHBORHOOD,
+        ]);
     }
 
     /**

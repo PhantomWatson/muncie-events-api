@@ -14,6 +14,9 @@ class AdminLocations {
 
             const toggle = row.querySelector('[data-field="autosuggest"] button');
             toggle.addEventListener('click', () => this.toggleAutosuggest(row, toggle));
+
+            const deleteButton = row.querySelector('.js-delete');
+            deleteButton.addEventListener('click', () => this.deleteLocation(row, deleteButton));
         });
     }
 
@@ -116,6 +119,8 @@ class AdminLocations {
             if (field === 'name') {
                 row.querySelector('[data-field="autosuggest"] button')
                     .setAttribute('aria-label', `Autosuggest ${location.name}`);
+                row.querySelector('.js-delete')
+                    .setAttribute('aria-label', `Delete location ${location.name}`);
             }
         } catch (error) {
             errorMessage = error.message;
@@ -153,6 +158,40 @@ class AdminLocations {
     }
 
     /**
+     * Deletes a location and its events after the user confirms, then removes its row
+     *
+     * @param {HTMLTableRowElement} row
+     * @param {HTMLButtonElement} button
+     */
+    async deleteLocation(row, button) {
+        // Read the name from the page, since it may have been edited
+        const name = button.getAttribute('aria-label').replace('Delete location ', '');
+        const count = Number(button.dataset.eventCount);
+        const events = `${count} ${count === 1 ? 'event' : 'events'}`;
+        if (!confirm(`Delete the location "${name}" and its ${events}? This cannot be undone.`)) {
+            return;
+        }
+
+        button.disabled = true;
+        try {
+            const body = await this.request(button.dataset.url, {method: 'DELETE'});
+            if (!body.success) {
+                throw new Error('The location could not be deleted. Try reloading the page.');
+            }
+        } catch (error) {
+            button.disabled = false;
+            this.showError(error.message);
+
+            return;
+        }
+
+        // Keep keyboard users' place in the table
+        const neighbor = row.nextElementSibling ?? row.previousElementSibling;
+        row.remove();
+        neighbor?.querySelector('.js-delete')?.focus();
+    }
+
+    /**
      * Sends changes to the server and returns the updated location
      *
      * @param {HTMLTableRowElement} row
@@ -160,25 +199,43 @@ class AdminLocations {
      * @returns {Promise<Object>}
      */
     async save(row, data) {
-        const response = await fetch(row.dataset.url, {
+        const body = await this.request(row.dataset.url, {
             body: JSON.stringify(data),
+            method: 'PATCH',
+        });
+        if (!body.location) {
+            throw new Error('The change could not be saved. Try reloading the page.');
+        }
+
+        return body.location;
+    }
+
+    /**
+     * Sends an AJAX request and returns the decoded JSON response, throwing an error if it failed
+     *
+     * @param {string} url
+     * @param {Object} options Options for fetch()
+     * @returns {Promise<Object>}
+     */
+    async request(url, options) {
+        const response = await fetch(url, {
+            ...options,
             headers: {
                 'Accept': 'application/json',
                 'Content-Type': 'application/json',
                 'X-Requested-With': 'XMLHttpRequest',
             },
-            method: 'PATCH',
         });
 
         // Responses like a redirect to an HTML page (e.g. after being logged out) aren't JSON
         const body = await response.json().catch(() => null);
-        if (!response.ok || !body?.location) {
+        if (!response.ok || !body) {
             throw new Error(
-                body?.error || body?.message || 'The change could not be saved. Try reloading the page.'
+                body?.error || body?.message || 'The request failed. Try reloading the page.'
             );
         }
 
-        return body.location;
+        return body;
     }
 
     updateButton(cell, button, value, text) {

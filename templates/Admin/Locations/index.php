@@ -67,6 +67,9 @@ if ($filter !== '') {
                         <?= $this->Paginator->sort($field, $label) ?>
                     </th>
                 <?php endforeach; ?>
+                <th scope="col">
+                    <span class="sr-only">Delete</span>
+                </th>
             </tr>
         </thead>
         <tbody>
@@ -110,6 +113,17 @@ if ($filter !== '') {
                     </td>
                     <td style="white-space: nowrap;">
                         <?= h($location->latest_event_date?->format('M j, Y')) ?>
+                    </td>
+                    <td>
+                        <button
+                            aria-label="Delete location <?= h($location->name) ?>"
+                            class="btn btn-outline-danger btn-sm js-delete"
+                            data-event-count="<?= (int)$location->event_count ?>"
+                            data-url="<?= $this->Url->build(['action' => 'delete', $location->id]) ?>"
+                            type="button"
+                        >
+                            Delete
+                        </button>
                     </td>
                 </tr>
             <?php endforeach; ?>

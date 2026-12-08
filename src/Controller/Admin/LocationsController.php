@@ -14,6 +14,44 @@ use Cake\Utility\Hash;
 class LocationsController extends AdminController
 {
     /**
+     * Deletes a location and all of its events in response to an AJAX request
+     *
+     * This is done here instead of with a dependent association so that deleting a neighborhood (which deletes its
+     * locations) can't also delete events
+     *
+     * @param string $locationId Location ID
+     * @return \Cake\Http\Response
+     * @throws \Cake\Http\Exception\BadRequestException
+     */
+    public function delete(string $locationId): Response
+    {
+        $this->request->allowMethod('delete');
+        $this->requireAjax();
+
+        $locationsTable = $this->fetchTable('Locations');
+        $location = $locationsTable->get($locationId);
+
+        // Events go first so that if anything fails, the location remains and deletion can be retried
+        $events = $this->Events
+            ->find()
+            ->where(['Events.location_id' => $location->id])
+            ->all();
+        foreach ($events as $event) {
+            if (!$this->Events->delete($event)) {
+                return $this->jsonResponse(
+                    ['error' => 'Not all of this location\'s events could be deleted, so the location was kept.'],
+                    500
+                );
+            }
+        }
+        if (!$locationsTable->delete($location)) {
+            return $this->jsonResponse(['error' => 'The location could not be deleted.'], 500);
+        }
+
+        return $this->jsonResponse(['success' => true]);
+    }
+
+    /**
      * Updates a location's address, autosuggest value, name, and/or neighborhood in response to an AJAX request
      *
      * @param string $locationId Location ID
@@ -24,10 +62,7 @@ class LocationsController extends AdminController
     {
         $this->request->allowMethod('patch');
 
-        // CSRF protection: other sites can't send this header without a CORS preflight, which this URL doesn't allow
-        if (!$this->request->is('ajax')) {
-            throw new BadRequestException('Locations can only be edited via AJAX');
-        }
+        $this->requireAjax();
 
         $data = array_map(
             fn ($value) => is_string($value) ? trim($value) : $value,
@@ -43,18 +78,13 @@ class LocationsController extends AdminController
         $location = $locationsTable->get($locationId);
         $locationsTable->patchEntity($location, $data, ['fields' => ['address', 'autosuggest', 'name', 'neighborhood_id']]);
 
-        if ($locationsTable->save($location)) {
-            $body = ['location' => $location->extract(['address', 'autosuggest', 'name', 'neighborhood_id'])];
-            $status = 200;
-        } else {
-            $body = ['error' => implode(' ', Hash::flatten($location->getErrors()))];
-            $status = 422;
+        if (!$locationsTable->save($location)) {
+            return $this->jsonResponse(['error' => implode(' ', Hash::flatten($location->getErrors()))], 422);
         }
 
-        return $this->response
-            ->withStatus($status)
-            ->withType('application/json')
-            ->withStringBody(json_encode($body));
+        return $this->jsonResponse([
+            'location' => $location->extract(['address', 'autosuggest', 'name', 'neighborhood_id']),
+        ]);
     }
 
     /**
@@ -70,11 +100,18 @@ class LocationsController extends AdminController
             ->find()
             ->select(['latest' => $query->func()->max('Events.date')])
             ->where(['Events.location_id' => $query->identifier('Locations.id')]);
+        $eventCount = $this->Events
+            ->find()
+            ->select(['total' => $query->func()->count('*')])
+            ->where(['Events.location_id' => $query->identifier('Locations.id')]);
         $query
-            ->select(['latest_event_date' => $latestEventDate])
+            ->select([
+                'event_count' => $eventCount,
+                'latest_event_date' => $latestEventDate,
+            ])
             ->enableAutoFields()
             ->contain(['Neighborhoods']);
-        $query->getSelectTypeMap()->addDefaults(['latest_event_date' => 'date']);
+        $query->getSelectTypeMap()->addDefaults(['event_count' => 'integer', 'latest_event_date' => 'date']);
 
         $filter = $this->request->getQuery('filter');
         $filter = is_string($filter) ? trim($filter) : '';
@@ -163,6 +200,35 @@ class LocationsController extends AdminController
 
             // The merge removed a name from the list
             $this->set('locationNames', $this->Events->getUniqueLocationNames());
+        }
+    }
+
+    /**
+     * Returns a JSON response
+     *
+     * @param array $body Data to encode
+     * @param int $status HTTP status code
+     * @return \Cake\Http\Response
+     */
+    private function jsonResponse(array $body, int $status = 200): Response
+    {
+        return $this->response
+            ->withStatus($status)
+            ->withType('application/json')
+            ->withStringBody(json_encode($body));
+    }
+
+    /**
+     * Protects against CSRF: other sites can't send the AJAX header without a CORS preflight, which these URLs
+     * don't allow
+     *
+     * @return void
+     * @throws \Cake\Http\Exception\BadRequestException
+     */
+    private function requireAjax(): void
+    {
+        if (!$this->request->is('ajax')) {
+            throw new BadRequestException('Locations can only be changed via AJAX');
         }
     }
 }
