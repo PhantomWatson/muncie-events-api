@@ -76,7 +76,21 @@ class LocationsController extends AdminController
             ->contain(['Neighborhoods']);
         $query->getSelectTypeMap()->addDefaults(['latest_event_date' => 'date']);
 
+        $filter = $this->request->getQuery('filter');
+        $filter = is_string($filter) ? trim($filter) : '';
+        if ($filter !== '') {
+            // Escape LIKE wildcards so that "%" and "_" are searched for literally
+            $pattern = '%' . addcslashes($filter, '%_\\') . '%';
+            $query->where([
+                'OR' => [
+                    'Locations.address LIKE' => $pattern,
+                    'Locations.name LIKE' => $pattern,
+                ],
+            ]);
+        }
+
         $this->set([
+            'filter' => $filter,
             'locations' => $this->paginate($query, [
                 'order' => ['Locations.name' => 'asc'],
                 'sortableFields' => [

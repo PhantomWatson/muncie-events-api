@@ -171,6 +171,68 @@ class LocationsControllerTest extends ApplicationTest
     }
 
     /**
+     * Provides filter strings and the IDs of the locations expected to match them
+     *
+     * @return array
+     */
+    public static function filterProvider(): array
+    {
+        return [
+            'address substring' => ['200 test', [LocationsFixture::LOCATION_WITHOUT_AUTOSUGGEST]],
+            'name substring' => ['unused', [LocationsFixture::LOCATION_WITHOUT_EVENTS]],
+            'no match' => ['nonexistent', []],
+            'wildcards are literal' => ['%', []],
+        ];
+    }
+
+    /**
+     * Tests that the index page only shows locations whose name or address contains the filter string
+     *
+     * @param string $filter Filter string
+     * @param int[] $expectedIds IDs of the locations expected to be listed
+     * @return void
+     * @throws \PHPUnit\Exception
+     */
+    #[DataProvider('filterProvider')]
+    public function testIndexFilter(string $filter, array $expectedIds)
+    {
+        $this->session($this->getUserSession(UsersFixture::ADMIN_USER));
+        $this->get([
+            'prefix' => 'Admin',
+            'controller' => 'Locations',
+            'action' => 'index',
+            '?' => ['filter' => $filter],
+        ]);
+        $this->assertResponseOk();
+
+        $ids = [];
+        foreach ($this->viewVariable('locations') as $location) {
+            $ids[] = $location->id;
+        }
+        $this->assertEquals($expectedIds, $ids);
+    }
+
+    /**
+     * Tests that sorting and pagination links keep the filter applied
+     *
+     * @return void
+     * @throws \PHPUnit\Exception
+     */
+    public function testIndexFilterPersistsInLinks()
+    {
+        $this->session($this->getUserSession(UsersFixture::ADMIN_USER));
+        $this->get([
+            'prefix' => 'Admin',
+            'controller' => 'Locations',
+            'action' => 'index',
+            '?' => ['filter' => 'venue', 'limit' => 1],
+        ]);
+        $this->assertResponseOk();
+        $this->assertResponseRegExp('/href="[^"]*filter=venue[^"]*sort=Locations\.address/');
+        $this->assertResponseRegExp('/data-url="[^"]*filter=venue[^"]*page=2|data-url="[^"]*page=2[^"]*filter=venue/');
+    }
+
+    /**
      * Tests that a non-admin user is redirected away from the merge action, and that no events are changed
      *
      * @return void

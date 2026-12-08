@@ -1,6 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
+ * @var string $filter
  * @var \Cake\Datasource\Paging\PaginatedInterface<\App\Model\Entity\Location> $locations
  * @var array<int, string> $neighborhoods
  * @var string $pageTitle
@@ -14,6 +15,11 @@ $columns = [
 ];
 $sortedColumn = $this->Paginator->param('sort');
 $sortDirection = $this->Paginator->param('direction') === 'desc' ? 'descending' : 'ascending';
+
+// Keep the filter applied when sorting and changing pages
+if ($filter !== '') {
+    $this->Paginator->options(['url' => ['?' => ['filter' => $filter]]]);
+}
 ?>
 
 <?= $this->element('page_title') ?>
@@ -21,6 +27,36 @@ $sortDirection = $this->Paginator->param('direction') === 'desc' ? 'descending' 
 <p>
     <?= $this->Html->link('Merge locations', ['action' => 'merge']) ?>
 </p>
+
+<?= $this->Form->create(null, [
+    'class' => 'form-inline mb-3',
+    'role' => 'search',
+    'type' => 'get',
+    'url' => ['action' => 'index'],
+]) ?>
+    <label class="mr-2" for="location-filter">
+        Name or address
+    </label>
+    <input class="form-control mr-2" id="location-filter" name="filter" type="search" value="<?= h($filter) ?>">
+    <?php // Preserve the sort order, but return to the first page ?>
+    <?php foreach (['direction', 'sort'] as $param) : ?>
+        <?php if (is_string($this->request->getQuery($param))) : ?>
+            <input name="<?= $param ?>" type="hidden" value="<?= h($this->request->getQuery($param)) ?>">
+        <?php endif; ?>
+    <?php endforeach; ?>
+    <button class="btn btn-primary mr-2" type="submit">
+        Filter
+    </button>
+    <?php if ($filter !== '') : ?>
+        <?= $this->Html->link('Clear filter', ['action' => 'index']) ?>
+    <?php endif; ?>
+<?= $this->Form->end() ?>
+
+<?php if ($filter !== '' && !count($locations)) : ?>
+    <p role="status">
+        No locations match that filter.
+    </p>
+<?php endif; ?>
 
 <div class="table-responsive">
     <table class="table">
