@@ -194,6 +194,27 @@ class EventsTable extends Table
     }
 
     /**
+     * Turns on autosuggest for the saved event's location, if it has one
+     *
+     * @param \Cake\Event\EventInterface $cakeEvent CakePHP event
+     * @param \App\Model\Entity\Event $event Saved event
+     * @param \ArrayObject $options Save options
+     * @return void
+     */
+    public function afterSave(EventInterface $cakeEvent, Event $event, ArrayObject $options): void
+    {
+        if (!$event->location_id) {
+            return;
+        }
+
+        // Updated directly so that the location's other data can't cause this to fail validation
+        $this->AssociatedLocations->getTarget()->updateAll(
+            ['autosuggest' => true, 'modified' => DateTime::now()],
+            ['autosuggest' => false, 'id' => $event->location_id]
+        );
+    }
+
+    /**
      * Applies default parameters to the events query for an API call
      *
      * @param SelectQuery $query Query
