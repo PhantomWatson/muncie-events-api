@@ -28,7 +28,6 @@ class AddRegionsAndLocations extends BaseMigration
                 'limit' => 255,
                 'null' => false,
             ])
-            ->addIndex(['name'], ['unique' => true])
             ->create();
 
         $this->table('locations_tags')
