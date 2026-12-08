@@ -103,8 +103,8 @@ class LocationsControllerTest extends ApplicationTest
         $this->assertResponseContains('100 Test Street');
         $this->assertResponseContains(NeighborhoodsFixture::NEIGHBORHOOD_NAME);
         $this->assertResponseContains('Mar 15, 2019');
-        $this->assertResponseContains('&#10003;');
-        $this->assertResponseContains('&#10007;');
+        $this->assertResponseContains('✅');
+        $this->assertResponseContains('❌');
     }
 
     /**
@@ -391,6 +391,37 @@ class LocationsControllerTest extends ApplicationTest
         $this->assertFalse($location->autosuggest);
         $this->assertEquals('Renamed Venue', $location->name);
         $this->assertEquals('renamed-venue', $location->slug);
+    }
+
+    /**
+     * Tests that a location's neighborhood can be removed and then set again
+     *
+     * @return void
+     * @throws \PHPUnit\Exception
+     */
+    public function testEditNeighborhood()
+    {
+        $this->sendEdit(['neighborhood_id' => '']);
+        $this->assertResponseOk();
+        $this->assertNull($this->getLocation()->neighborhood_id);
+
+        $this->sendEdit(['neighborhood_id' => (string)NeighborhoodsFixture::NEIGHBORHOOD_ID]);
+        $this->assertResponseOk();
+        $this->assertSame(NeighborhoodsFixture::NEIGHBORHOOD_ID, $this->getLocation()->neighborhood_id);
+    }
+
+    /**
+     * Tests that a location can't be moved to a neighborhood that doesn't exist
+     *
+     * @return void
+     * @throws \PHPUnit\Exception
+     */
+    public function testEditFailsWithUnknownNeighborhood()
+    {
+        $this->sendEdit(['neighborhood_id' => '999999']);
+        $this->assertResponseCode(422);
+        $this->assertResponseContains('That neighborhood does not exist.');
+        $this->assertSame(NeighborhoodsFixture::NEIGHBORHOOD_ID, $this->getLocation()->neighborhood_id);
     }
 
     /**

@@ -8,6 +8,10 @@ class AdminLocations {
                 cell.querySelector('button').addEventListener('click', () => this.showInput(row, cell));
             });
 
+            const neighborhoodCell = row.querySelector('[data-field="neighborhood_id"]');
+            neighborhoodCell.querySelector('button')
+                .addEventListener('click', () => this.showSelect(row, neighborhoodCell));
+
             const toggle = row.querySelector('[data-field="autosuggest"] button');
             toggle.addEventListener('click', () => this.toggleAutosuggest(row, toggle));
         });
@@ -26,10 +30,52 @@ class AdminLocations {
         input.maxLength = 255;
         input.type = 'text';
         input.value = button.dataset.value;
-        input.setAttribute('aria-label', cell.dataset.label);
+        this.showControl(row, cell, input, button);
+    }
 
-        input.addEventListener('keydown', async (event) => {
-            if (input.disabled || event.isComposing) {
+    /**
+     * Replaces a cell's button with a neighborhood menu. Choosing an option saves and Escape cancels.
+     *
+     * @param {HTMLTableRowElement} row
+     * @param {HTMLTableCellElement} cell
+     */
+    showSelect(row, cell) {
+        const button = cell.querySelector('button');
+        const template = document.getElementById('neighborhood-select');
+        const select = template.content.querySelector('select').cloneNode(true);
+        select.value = button.dataset.value;
+
+        // Arrowing through a closed menu fires "change" in some browsers, so keyboard users confirm with Enter
+        let isUsingKeyboard = false;
+        select.addEventListener('keydown', (event) => {
+            if (!['Enter', 'Escape', 'Tab'].includes(event.key)) {
+                isUsingKeyboard = true;
+            }
+        });
+        select.addEventListener('pointerdown', () => {
+            isUsingKeyboard = false;
+        });
+        select.addEventListener('change', async () => {
+            if (!isUsingKeyboard) {
+                await this.saveControl(row, cell, select, button);
+            }
+        });
+
+        this.showControl(row, cell, select, button);
+    }
+
+    /**
+     * Swaps a form control into a cell in place of its button
+     *
+     * @param {HTMLTableRowElement} row
+     * @param {HTMLTableCellElement} cell
+     * @param {HTMLInputElement|HTMLSelectElement} control
+     * @param {HTMLButtonElement} button
+     */
+    showControl(row, cell, control, button) {
+        control.setAttribute('aria-label', cell.dataset.label);
+        control.addEventListener('keydown', async (event) => {
+            if (control.disabled || event.isComposing) {
                 return;
             }
 
@@ -39,30 +85,34 @@ class AdminLocations {
                 button.focus();
             } else if (event.key === 'Enter') {
                 event.preventDefault();
-                await this.saveInput(row, cell, input, button);
+                await this.saveControl(row, cell, control, button);
             }
         });
 
-        cell.replaceChildren(input);
-        input.focus();
+        cell.replaceChildren(control);
+        control.focus();
     }
 
     /**
-     * Saves the input's value, then restores the button with an indication of success or failure
+     * Saves the control's value, then restores the button with an indication of success or failure
      *
      * @param {HTMLTableRowElement} row
      * @param {HTMLTableCellElement} cell
-     * @param {HTMLInputElement} input
+     * @param {HTMLInputElement|HTMLSelectElement} control
      * @param {HTMLButtonElement} button
      */
-    async saveInput(row, cell, input, button) {
+    async saveControl(row, cell, control, button) {
         const field = cell.dataset.field;
-        input.disabled = true;
+        control.disabled = true;
 
         let errorMessage = null;
         try {
-            const location = await this.save(row, {[field]: input.value});
-            this.updateButton(cell, button, location[field]);
+            const location = await this.save(row, {[field]: control.value});
+            // A menu shows the chosen option's name, but its value is an ID
+            const text = control instanceof HTMLSelectElement
+                ? (location[field] === null ? null : control.selectedOptions[0].text)
+                : location[field];
+            this.updateButton(cell, button, location[field], text);
             if (field === 'name') {
                 row.querySelector('[data-field="autosuggest"] button')
                     .setAttribute('aria-label', `Autosuggest ${location.name}`);
@@ -72,7 +122,7 @@ class AdminLocations {
         }
 
         // Don't steal focus if the user has moved on to something else while this was saving
-        const shouldFocus = [document.body, input].includes(document.activeElement);
+        const shouldFocus = [document.body, control].includes(document.activeElement);
         cell.replaceChildren(button, this.createStatusIcon(errorMessage === null));
         if (shouldFocus) {
             button.focus();
@@ -131,13 +181,13 @@ class AdminLocations {
         return body.location;
     }
 
-    updateButton(cell, button, value) {
+    updateButton(cell, button, value, text) {
         const label = cell.dataset.label.toLowerCase();
         button.dataset.value = value ?? '';
-        button.setAttribute('aria-label', `Edit ${label}: ${value ?? 'none'}`);
+        button.setAttribute('aria-label', `Edit ${label}: ${text ?? 'none'}`);
 
-        if (value) {
-            button.textContent = value;
+        if (text) {
+            button.textContent = text;
         } else {
             const placeholder = document.createElement('em');
             placeholder.textContent = `Add ${label}`;

@@ -1,12 +1,8 @@
 <?php
 namespace App\Model\Table;
 
-use ArrayObject;
-use Cake\Datasource\EntityInterface;
-use Cake\Event\EventInterface;
 use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
-use Cake\Utility\Text;
 use Cake\Validation\Validator;
 
 /**
@@ -63,6 +59,10 @@ class LocationsTable extends Table
             ->boolean('autosuggest', 'Autosuggest must be either yes or no.');
 
         $validator
+            ->integer('neighborhood_id', 'Invalid neighborhood.')
+            ->allowEmptyString('neighborhood_id');
+
+        $validator
             ->scalar('slug')
             ->maxLength('slug', 255, 'Location slugs cannot be longer than 255 characters.');
 
@@ -82,7 +82,10 @@ class LocationsTable extends Table
             'message' => 'There is already another location with that name and address.',
         ]);
 
-        $rules->add($rules->existsIn(['neighborhood_id'], 'Neighborhoods'));
+        $rules->add($rules->existsIn(['neighborhood_id'], 'Neighborhoods'), [
+            'errorField' => 'neighborhood_id',
+            'message' => 'That neighborhood does not exist.',
+        ]);
 
         return $rules;
     }

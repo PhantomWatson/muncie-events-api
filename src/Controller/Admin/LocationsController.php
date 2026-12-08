@@ -14,7 +14,7 @@ use Cake\Utility\Hash;
 class LocationsController extends AdminController
 {
     /**
-     * Updates a location's address, autosuggest value, and/or name in response to an AJAX request
+     * Updates a location's address, autosuggest value, name, and/or neighborhood in response to an AJAX request
      *
      * @param string $locationId Location ID
      * @return \Cake\Http\Response
@@ -33,16 +33,18 @@ class LocationsController extends AdminController
             fn ($value) => is_string($value) ? trim($value) : $value,
             (array)$this->request->getData()
         );
-        if (($data['address'] ?? null) === '') {
-            $data['address'] = null;
+        foreach (['address', 'neighborhood_id'] as $nullableField) {
+            if (($data[$nullableField] ?? null) === '') {
+                $data[$nullableField] = null;
+            }
         }
 
         $locationsTable = $this->fetchTable('Locations');
         $location = $locationsTable->get($locationId);
-        $locationsTable->patchEntity($location, $data, ['fields' => ['address', 'autosuggest', 'name']]);
+        $locationsTable->patchEntity($location, $data, ['fields' => ['address', 'autosuggest', 'name', 'neighborhood_id']]);
 
         if ($locationsTable->save($location)) {
-            $body = ['location' => $location->extract(['address', 'autosuggest', 'name'])];
+            $body = ['location' => $location->extract(['address', 'autosuggest', 'name', 'neighborhood_id'])];
             $status = 200;
         } else {
             $body = ['error' => implode(' ', Hash::flatten($location->getErrors()))];
@@ -85,6 +87,10 @@ class LocationsController extends AdminController
                     'latest_event_date',
                 ],
             ]),
+            'neighborhoods' => $locationsTable->Neighborhoods
+                ->find('list')
+                ->orderBy(['Neighborhoods.name' => 'ASC'])
+                ->toArray(),
             'pageTitle' => 'Manage Locations',
         ]);
     }
