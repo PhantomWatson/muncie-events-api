@@ -4,7 +4,9 @@ namespace App\Controller\Admin;
 use App\Model\Entity\Event;
 use Cake\Http\Exception\BadRequestException;
 use Cake\Http\Response;
+use Cake\Log\Log;
 use Cake\Utility\Hash;
+use Exception;
 
 /**
  * Locations Controller
@@ -147,60 +149,79 @@ class LocationsController extends AdminController
     }
 
     /**
-     * Renames every event at the target location to the destination location
+     * Merges the locations selected on the index page into one of them, then redirects back to that page
      *
-     * @return void
+     * @return \Cake\Http\Response|null
      */
-    public function merge(): void
+    public function mergeSelected(): ?Response
     {
-        // Set before validating, since failed validation returns early and still renders the form
-        $locationNames = $this->Events->getUniqueLocationNames();
-        $this->set([
-            'locationNames' => $locationNames,
-            'pageTitle' => 'Merge Locations',
-        ]);
+        $this->request->allowMethod('post');
 
-        if ($this->request->is('post')) {
-            $targetLocation = trim((string)$this->request->getData('target_location'));
-            $destinationLocation = trim((string)$this->request->getData('destination_location'));
+        // Return to the same filter and sort order, but the first page, since this page might no longer exist
+        $query = $this->request->getQueryParams();
+        unset($query['page']);
+        $redirectTo = ['action' => 'index', '?' => $query];
 
-            if ($targetLocation === '') {
-                $this->Flash->error('No target location was selected.');
-                return;
-            }
-            if ($destinationLocation === '') {
-                $this->Flash->error('No destination location was selected.');
-                return;
-            }
-            if ($targetLocation === $destinationLocation) {
-                $this->Flash->error("Cannot merge \"$targetLocation\" into itself.");
-                return;
-            }
-            if (in_array(Event::VIRTUAL_LOCATION, [$targetLocation, $destinationLocation], true)) {
-                $this->Flash->error('"' . Event::VIRTUAL_LOCATION . '" cannot be part of a location merge.');
-                return;
-            }
-            if (!in_array($targetLocation, $locationNames, true)) {
-                $this->Flash->error("The location \"$targetLocation\" could not be found.");
-                return;
-            }
-            if (!in_array($destinationLocation, $locationNames, true)) {
-                $this->Flash->error("The location \"$destinationLocation\" could not be found.");
-                return;
-            }
+        $retainedId = (int)$this->request->getData('retain_id');
+        $selectedIds = array_unique(array_map('intval', (array)$this->request->getData('location_ids')));
+        $mergedIds = array_values(array_diff($selectedIds, [$retainedId]));
+        if (!in_array($retainedId, $selectedIds, true) || !$mergedIds) {
+            $this->Flash->error('Select at least two locations to merge.');
 
-            $count = $this->Events->mergeLocations($targetLocation, $destinationLocation);
-            $this->Flash->success(sprintf(
-                'Updated %d event%s from "%s" to "%s".',
-                $count,
-                $count == 1 ? '' : 's',
-                $targetLocation,
-                $destinationLocation
-            ));
-
-            // The merge removed a name from the list
-            $this->set('locationNames', $this->Events->getUniqueLocationNames());
+            return $this->redirect($redirectTo);
         }
+
+        $locationsTable = $this->fetchTable('Locations');
+        /** @var \App\Model\Entity\Location|null $retained */
+        $retained = $locationsTable->find()->where(['id' => $retainedId])->first();
+        $merged = $locationsTable->find()->where(['id IN' => $mergedIds])->all()->toList();
+        if (!$retained || count($merged) !== count($mergedIds)) {
+            $this->Flash->error('Nothing was merged, because a selected location no longer exists.');
+
+            return $this->redirect($redirectTo);
+        }
+
+        $isVirtual = $retained->name === Event::VIRTUAL_LOCATION;
+        foreach ($merged as $location) {
+            if (($location->name === Event::VIRTUAL_LOCATION) !== $isVirtual) {
+                $this->Flash->error('"' . Event::VIRTUAL_LOCATION . '" locations can only be merged with each other.');
+
+                return $this->redirect($redirectTo);
+            }
+        }
+
+        // Events store a copy of the location name and slug in narrower columns than the locations table's
+        $maxLength = $this->Events->getSchema()->getColumn('location')['length'];
+        $longest = max(mb_strlen($retained->name), mb_strlen(Event::getLocationSlug($retained->name)));
+        if ($longest > $maxLength) {
+            $this->Flash->error(
+                "Nothing was merged. Shorten the retained location's name to $maxLength characters or fewer."
+            );
+
+            return $this->redirect($redirectTo);
+        }
+
+        try {
+            $count = $locationsTable->mergeInto($retained, $merged);
+        } catch (Exception $e) {
+            Log::error('Location merge failed. ' . $e->getMessage());
+            $this->Flash->error(
+                'The merge could not be completed. Some events may have already been moved. Please try again.'
+            );
+
+            return $this->redirect($redirectTo);
+        }
+
+        $this->Flash->success(sprintf(
+            'Merged %d location%s into "%s" and moved %d event%s.',
+            count($merged),
+            count($merged) === 1 ? '' : 's',
+            $retained->name,
+            $count,
+            $count === 1 ? '' : 's'
+        ));
+
+        return $this->redirect($redirectTo);
     }
 
     /**

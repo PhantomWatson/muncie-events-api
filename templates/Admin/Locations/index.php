@@ -24,10 +24,6 @@ if ($filter !== '') {
 
 <?= $this->element('page_title') ?>
 
-<p>
-    <?= $this->Html->link('Merge locations', ['action' => 'merge']) ?>
-</p>
-
 <?= $this->Form->create(null, [
     'class' => 'form-inline mb-3',
     'role' => 'search',
@@ -58,10 +54,24 @@ if ($filter !== '') {
     </p>
 <?php endif; ?>
 
+<?php // The checkboxes and button are in the table, and join this form via their "form" attributes ?>
+<?= $this->Form->create(null, [
+    'id' => 'merge-form',
+    'url' => ['action' => 'mergeSelected', '?' => $this->request->getQueryParams()],
+]) ?>
+    <input name="retain_id" type="hidden">
+<?= $this->Form->end() ?>
+
 <div class="table-responsive">
     <table class="table">
         <thead>
             <tr>
+                <th scope="col">
+                    <span id="merge-heading">Merge</span>
+                    <button class="btn btn-primary btn-sm" form="merge-form" hidden id="merge-button" type="submit">
+                        Merge
+                    </button>
+                </th>
                 <?php foreach ($columns as $field => $label) : ?>
                     <th <?= $sortedColumn === $field ? "aria-sort=\"$sortDirection\"" : '' ?> scope="col"  style="white-space: nowrap;">
                         <?= $this->Paginator->sort($field, $label) ?>
@@ -70,11 +80,27 @@ if ($filter !== '') {
                 <th scope="col">
                     <span class="sr-only">Delete</span>
                 </th>
+                <th scope="col">
+                    <span class="sr-only">View</span>
+                </th>
             </tr>
         </thead>
         <tbody>
             <?php foreach ($locations as $location) : ?>
                 <tr data-url="<?= $this->Url->build(['action' => 'edit', $location->id]) ?>">
+                    <td>
+                        <input
+                            aria-label="Merge <?= h($location->name) ?>"
+                            autocomplete="off"
+                            class="js-merge"
+                            data-address="<?= h($location->address) ?>"
+                            data-name="<?= h($location->name) ?>"
+                            form="merge-form"
+                            name="location_ids[]"
+                            type="checkbox"
+                            value="<?= $location->id ?>"
+                        >
+                    </td>
                     <?php foreach (['name' => 'Name', 'address' => 'Address'] as $field => $label) : ?>
                         <td data-field="<?= $field ?>" data-label="<?= $label ?>">
                             <button
@@ -124,6 +150,17 @@ if ($filter !== '') {
                         >
                             Delete
                         </button>
+                    </td>
+                    <td>
+                        <?= $this->Html->link(
+                            '📅️',
+                            [
+                                'prefix' => false,
+                                'controller' => 'Events',
+                                'action' => 'location',
+                                $location->slug,
+                            ]
+                        ) ?>
                     </td>
                 </tr>
             <?php endforeach; ?>
