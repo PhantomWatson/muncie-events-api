@@ -694,7 +694,7 @@ class EventsController extends AppController
     /**
      * Page for viewing events taking place at a given location
      *
-     * @param null $locationSlug The slug of the location name
+     * @param null $locationSlug The (non-unique) slug of the location name
      * @param string $direction Either 'upcoming' or 'past' (leave blank for 'upcoming')
      * @return void
      * @throws \Cake\Http\Exception\BadRequestException

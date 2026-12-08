@@ -645,10 +645,14 @@ class EventsTable extends Table
         }
 
         if (array_key_exists('location', $options)) {
-            $query->where(['location' => $options['location']]);
+            $query->matching('AssociatedLocations', function (SelectQuery $q) use ($options) {
+                return $q->where(['AssociatedLocations.name' => $options['location']]);
+            });
         }
         if (array_key_exists('location_slug', $options)) {
-            $query->where(['location_slug' => $options['location_slug']]);
+            $query->matching('AssociatedLocations', function (SelectQuery $q) use ($options) {
+                return $q->where(['AssociatedLocations.slug' => $options['location_slug']]);
+            });
         }
 
         return $query;
