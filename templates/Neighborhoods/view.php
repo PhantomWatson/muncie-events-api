@@ -7,7 +7,10 @@
  * @var string $direction
  * @var string $oppositeDirection
  * @var \Cake\Datasource\Paging\PaginatedResultSet<int, \App\Model\Entity\Event> $events
- * @var array{name: string, path: string} $locations
+ * @var array{
+ *     withUpcoming: list<array{name: string, path: string}>,
+ *     withNoUpcoming: list<array{name: string, path: string}>
+ * } $locations
  */
 
 use Cake\Utility\Text;
@@ -55,16 +58,29 @@ use Cake\Utility\Text;
                 </li>
             <?php endif; ?>
 
-            <?php if (count($locations) > 0) : ?>
+            <?php if ($locations['withUpcoming'] || $locations['withNoUpcoming']) : ?>
                 <li>
                     <label for="neighborhood-locations">Locations in this neighborhood:</label>
                     <select id="neighborhood-locations">
                         <option></option>
-                        <?php foreach ($locations as $location) : ?>
-                            <option value="<?= $location['path'] ?>">
-                                <?= $location['name'] ?>
-                            </option>
-                        <?php endforeach; ?>
+                        <?php if ($locations['withUpcoming']) : ?>
+                            <optgroup label="With upcoming events">
+                                <?php foreach ($locations['withUpcoming'] as $location) : ?>
+                                    <option value="<?= $location['path'] ?>">
+                                        <?= $location['name'] ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </optgroup>
+                        <?php endif; ?>
+                        <?php if ($locations['withNoUpcoming']) : ?>
+                            <optgroup label="With no upcoming events">
+                                <?php foreach ($locations['withNoUpcoming'] as $location) : ?>
+                                    <option value="<?= $location['path'] ?>">
+                                        <?= $location['name'] ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </optgroup>
+                        <?php endif; ?>
                     </select>
                 </li>
             <?php endif; ?>

@@ -5,6 +5,7 @@ use App\Model\Entity\Event;
 use App\Model\Entity\Location;
 use Cake\Http\Exception\BadRequestException;
 use Cake\I18n\DateTime;
+use Cake\ORM\Query\SelectQuery;
 use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
 use Cake\ORM\TableRegistry;
@@ -309,5 +310,21 @@ class LocationsTable extends Table
         if (!$this->Events->getTarget()->exists(['location_id' => $location->id])) {
             $this->delete($location);
         }
+    }
+
+    public function findWithUpcomingEvents(SelectQuery $query): SelectQuery
+    {
+        return $query
+            ->matching('Events', function (SelectQuery $q) {
+                return $q->find('upcoming');
+            });
+    }
+
+    public function findWithNoUpcomingEvents(SelectQuery $query): SelectQuery
+    {
+        return $query
+            ->notMatching('Events', function (SelectQuery $q) {
+                return $q->find('upcoming');
+            });
     }
 }
