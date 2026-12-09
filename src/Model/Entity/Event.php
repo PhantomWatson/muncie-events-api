@@ -42,7 +42,6 @@ use function Cake\Core\h;
  * @property \Cake\I18n\DateTime|null $created
  * @property \Cake\I18n\DateTime|null $modified
  * @property string $location_address The location's address, or a virtual event's URL
- * @property string $location_medium 'physical' or 'virtual'
  * @property string $location_name
  * @property string $description_plaintext
  * @property string|null $description_autolinked
@@ -55,6 +54,7 @@ use function Cake\Core\h;
  * @property \Cake\I18n\DateTime $created_local
  * @property \Cake\I18n\DateTime $modified_local
  * @property int|null $location_id
+ * @property bool $is_virtual // Virtual field
  *
  * @property \App\Model\Entity\Location|null $associated_location
  * @property \App\Model\Entity\User|null $user
@@ -473,16 +473,14 @@ class Event extends Entity
     }
 
     /**
-     * A virtual field that returns 'virtual' or 'physical' depending on whether this event's location is virtual
+     * Returns TRUE if this event is virtual, FALSE if it is physical
      *
-     * Requires the AssociatedLocations association to be contained
-     *
-     * @return string
-     * @see \App\Model\Entity\Event::$location_medium
+     * @return bool
+     * @see \App\Model\Entity\Event::$is_virtual
      */
-    protected function _getLocationMedium()
+    protected function _getIsVirtual(): bool
     {
-        return $this->associated_location?->isVirtual() ? 'virtual' : 'physical';
+        return $this->associated_location?->isVirtual() ?? false;
     }
 
     /**

@@ -34,7 +34,7 @@
                             ]
                         ) ?>
                     <?php endif; ?>
-                    <?php if ($event->location_medium === 'virtual'): ?>
+                    <?php if ($event->is_virtual): ?>
                         <br />
                         <?= $event->location_address
                             ? $this->Text->autoLinkUrls($event->location_address)

@@ -16,7 +16,6 @@ $url = Router::url([
     'id' => $event->id,
 ], true);
 $class = empty($event->images) ? '' : 'with_images';
-$isVirtual = $event->location_medium === 'virtual';
 ?>
 
 <li class="<?= $class ?>">
@@ -45,7 +44,7 @@ $isVirtual = $event->location_medium === 'virtual';
 
         <span class="where">
             <?= $event->location_name ?: '&nbsp;' ?>
-            <?php if (!$isVirtual): ?>
+            <?php if (!$event->is_virtual): ?>
                 <?php if ($event->location_details): ?>
                     <span class="location_details" id="location_details_<?= $event->id ?>">
                         <?= $event->location_details ?>
@@ -65,10 +64,10 @@ $isVirtual = $event->location_medium === 'virtual';
         <div class="card-header">
             <?= $this->element('Events/actions', compact('event')); ?>
 
-            <?php if ($event->cost || $event->age_restriction || $isVirtual) : ?>
+            <?php if ($event->cost || $event->age_restriction || $event->is_virtual) : ?>
                 <div class="details">
                     <table>
-                        <?php if ($isVirtual): ?>
+                        <?php if ($event->is_virtual): ?>
                             <tr class="cost">
                                 <th>URL:</th>
                                 <td>
@@ -159,7 +158,7 @@ $isVirtual = $event->location_medium === 'virtual';
 
                 <tr class="link">
                     <th>
-                        <?= $isVirtual ? 'Muncie Events Link:' : 'Link:' ?>
+                        <?= $event->is_virtual ? 'Muncie Events Link:' : 'Link:' ?>
                     </th>
                     <td>
                         <?= $this->Html->link($url, $url); ?>

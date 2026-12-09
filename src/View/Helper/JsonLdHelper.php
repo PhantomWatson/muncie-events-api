@@ -47,7 +47,7 @@ class JsonLdHelper extends Helper
 
         $data['endDate'] = $event->end_datetime_iso8601 ?: $event->start_datetime_iso8601;
 
-        if ($event->location_medium === 'virtual') {
+        if ($event->is_virtual) {
             $data['eventAttendanceMode'] = 'https://schema.org/OnlineEventAttendanceMode';
             $data['location'] = [
                 '@type' => 'VirtualLocation',
