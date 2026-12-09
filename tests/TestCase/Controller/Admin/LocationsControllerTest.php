@@ -92,7 +92,7 @@ class LocationsControllerTest extends ApplicationTest
         foreach ($this->viewVariable('locations') as $location) {
             $locations[$location->id] = $location;
         }
-        $this->assertCount(3, $locations);
+        $this->assertCount(4, $locations);
 
         $location = $locations[LocationsFixture::LOCATION_WITH_NEIGHBORHOOD];
         $this->assertEquals(NeighborhoodsFixture::NEIGHBORHOOD_NAME, $location->neighborhood->name);
@@ -118,7 +118,7 @@ class LocationsControllerTest extends ApplicationTest
     {
         return [
             'autosuggest' => ['Locations.autosuggest', 'asc', LocationsFixture::LOCATION_WITHOUT_AUTOSUGGEST],
-            'latest event' => ['latest_event_date', 'desc', LocationsFixture::LOCATION_WITH_NEIGHBORHOOD],
+            'latest event' => ['latest_event_date', 'desc', LocationsFixture::SEARCHABLE_LOCATION],
             'name' => ['Locations.name', 'desc', LocationsFixture::LOCATION_WITHOUT_EVENTS],
             'neighborhood' => ['Neighborhoods.name', 'desc', LocationsFixture::LOCATION_WITH_NEIGHBORHOOD],
         ];
@@ -162,7 +162,7 @@ class LocationsControllerTest extends ApplicationTest
             'prefix' => 'Admin',
             'controller' => 'Locations',
             'action' => 'index',
-            '?' => ['limit' => 2, 'page' => 2],
+            '?' => ['limit' => 3, 'page' => 2],
         ]);
         $this->assertResponseOk();
 
@@ -421,15 +421,13 @@ class LocationsControllerTest extends ApplicationTest
 
         $locationsTable = TableRegistry::getTableLocator()->get('Locations');
         $this->assertEquals(
-            [LocationsFixture::LOCATION_WITH_NEIGHBORHOOD],
+            [LocationsFixture::LOCATION_WITH_NEIGHBORHOOD, LocationsFixture::SEARCHABLE_LOCATION],
             $locationsTable->find()->all()->extract('id')->toList()
         );
 
         /** @var Event $event */
         $event = TableRegistry::getTableLocator()->get('Events')->get(EventsFixture::EVENT_AT_MERGE_LOCATION_B);
         $this->assertSame(LocationsFixture::LOCATION_WITH_NEIGHBORHOOD, $event->location_id);
-        $this->assertEquals(EventsFixture::MERGE_LOCATION_A, $event->location);
-        $this->assertEquals(EventsFixture::MERGE_LOCATION_A_SLUG, $event->location_slug);
     }
 
     /**
@@ -472,7 +470,7 @@ class LocationsControllerTest extends ApplicationTest
         $this->sendMergeSelected($retainedId, $selectedIds);
         $this->assertRedirect();
         $this->assertFlashMessage($message);
-        $this->assertEquals(3, TableRegistry::getTableLocator()->get('Locations')->find()->count());
+        $this->assertEquals(4, TableRegistry::getTableLocator()->get('Locations')->find()->count());
     }
 
     /**
@@ -483,10 +481,6 @@ class LocationsControllerTest extends ApplicationTest
     public static function invalidRetainedNameProvider(): array
     {
         return [
-            'name too long for events' => [
-                str_repeat('a', 101),
-                'Nothing was merged. Shorten the retained location\'s name to 100 characters or fewer.',
-            ],
             'virtual location mixed with physical' => [
                 Event::VIRTUAL_LOCATION,
                 '"' . Event::VIRTUAL_LOCATION . '" locations can only be merged with each other.',
@@ -516,7 +510,7 @@ class LocationsControllerTest extends ApplicationTest
         );
         $this->assertRedirect();
         $this->assertFlashMessage($message);
-        $this->assertEquals(3, TableRegistry::getTableLocator()->get('Locations')->find()->count());
+        $this->assertEquals(4, TableRegistry::getTableLocator()->get('Locations')->find()->count());
     }
 
     /**
@@ -533,7 +527,7 @@ class LocationsControllerTest extends ApplicationTest
             UsersFixture::USER_NOT_SUBSCRIBED
         );
         $this->assertRedirect();
-        $this->assertEquals(3, TableRegistry::getTableLocator()->get('Locations')->find()->count());
+        $this->assertEquals(4, TableRegistry::getTableLocator()->get('Locations')->find()->count());
     }
 
     /**

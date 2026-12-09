@@ -25,6 +25,8 @@ class WidgetsControllerTest extends ApplicationTest
         'app.EventsImages',
         'app.EventsTags',
         'app.Images',
+        'app.Locations',
+        'app.Neighborhoods',
         'app.Tags',
         'app.Users',
     ];

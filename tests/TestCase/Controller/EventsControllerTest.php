@@ -20,6 +20,8 @@ class EventsControllerTest extends ApplicationTest
      */
     public array $fixtures = [
         'app.Events',
+        'app.Locations',
+        'app.Neighborhoods',
         'app.Users',
         'app.Categories',
         'app.EventSeries',

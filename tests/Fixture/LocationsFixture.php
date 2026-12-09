@@ -11,6 +11,7 @@ class LocationsFixture extends TestFixture
     const LOCATION_WITH_NEIGHBORHOOD = 1;
     const LOCATION_WITHOUT_AUTOSUGGEST = 2;
     const LOCATION_WITHOUT_EVENTS = 3;
+    const SEARCHABLE_LOCATION = 4;
     const NAME_WITHOUT_EVENTS = 'Unused Test Venue';
 
     public array $records = [
@@ -37,6 +38,14 @@ class LocationsFixture extends TestFixture
             'address' => null,
             'neighborhood_id' => null,
             'autosuggest' => true,
+        ],
+        [
+            'id' => self::SEARCHABLE_LOCATION,
+            'name' => EventsFixture::SEARCHABLE_LOCATION,
+            'slug' => 'searchable-location',
+            'address' => null,
+            'neighborhood_id' => null,
+            'autosuggest' => false,
         ],
     ];
 }

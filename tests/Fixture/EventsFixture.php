@@ -215,7 +215,7 @@ class EventsFixture extends TestFixture
         $this->records[] = array_merge($defaultEvent, [
             'id' => self::EVENT_WITH_SEARCHABLE_LOCATION,
             'date' => date('Y-m-d', strtotime('tomorrow')),
-            'location' => self::SEARCHABLE_LOCATION,
+            'location_id' => LocationsFixture::SEARCHABLE_LOCATION,
         ]);
 
         // Past events in first category
@@ -232,7 +232,7 @@ class EventsFixture extends TestFixture
         $this->records[] = array_merge($defaultEvent, [
             'id' => self::PAST_EVENT_WITH_SEARCHABLE_LOCATION,
             'date' => date('Y-m-d', strtotime('yesterday')),
-            'location' => self::SEARCHABLE_LOCATION,
+            'location_id' => LocationsFixture::SEARCHABLE_LOCATION,
         ]);
 
         // Future events in second category
@@ -251,7 +251,7 @@ class EventsFixture extends TestFixture
         $this->records[] = array_merge($defaultEvent, [
             'id' => self::EVENT_WITH_SEARCHABLE_LOCATION_ALT_CATEGORY,
             'date' => date('Y-m-d', strtotime('tomorrow')),
-            'location' => self::SEARCHABLE_LOCATION,
+            'location_id' => LocationsFixture::SEARCHABLE_LOCATION,
             'category_id' => CategoriesFixture::ALT_CATEGORY_ID,
         ]);
 
@@ -271,7 +271,7 @@ class EventsFixture extends TestFixture
         $this->records[] = array_merge($defaultEvent, [
             'id' => self::PAST_EVENT_WITH_SEARCHABLE_LOCATION_ALT_CATEGORY,
             'date' => date('Y-m-d', strtotime('yesterday')),
-            'location' => self::SEARCHABLE_LOCATION,
+            'location_id' => LocationsFixture::SEARCHABLE_LOCATION,
             'category_id' => CategoriesFixture::ALT_CATEGORY_ID,
         ]);
     }
@@ -288,21 +288,15 @@ class EventsFixture extends TestFixture
         $this->records[] = array_merge($defaultEvent, [
             'id' => self::EVENT_AT_MERGE_LOCATION_A,
             'location_id' => LocationsFixture::LOCATION_WITH_NEIGHBORHOOD,
-            'location' => self::MERGE_LOCATION_A,
-            'location_slug' => self::MERGE_LOCATION_A_SLUG,
         ]);
         $this->records[] = array_merge($defaultEvent, [
             'id' => self::EVENT_AT_MERGE_LOCATION_A_2,
             'date' => '2019-03-15',
             'location_id' => LocationsFixture::LOCATION_WITH_NEIGHBORHOOD,
-            'location' => self::MERGE_LOCATION_A,
-            'location_slug' => self::MERGE_LOCATION_A_SLUG,
         ]);
         $this->records[] = array_merge($defaultEvent, [
             'id' => self::EVENT_AT_MERGE_LOCATION_B,
             'location_id' => LocationsFixture::LOCATION_WITHOUT_AUTOSUGGEST,
-            'location' => self::MERGE_LOCATION_B,
-            'location_slug' => self::MERGE_LOCATION_B_SLUG,
         ]);
     }
 }

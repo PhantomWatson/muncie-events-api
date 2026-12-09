@@ -37,6 +37,8 @@ class EventsControllerTest extends ApplicationTest
         'app.EventsImages',
         'app.EventsTags',
         'app.Images',
+        'app.Locations',
+        'app.Neighborhoods',
         'app.Tags',
         'app.Users',
     ];
@@ -1352,5 +1354,43 @@ class EventsControllerTest extends ApplicationTest
         sort($eventIds);
 
         return array_pop($eventIds) + 1;
+    }
+
+    /**
+     * Tests that PATCH /event/{eventId} changes the event's associated location only when location data is sent
+     *
+     * @return void
+     * @throws \PHPUnit\Exception
+     */
+    public function testUpdateAssociatedLocation()
+    {
+        $url = $this->updateUrl;
+        $url[0] = EventsFixture::EVENT_AT_MERGE_LOCATION_A;
+
+        $this->patch($url, ['title' => 'New title']);
+        $this->assertResponseOk();
+        $this->assertReturnedLocation(EventsFixture::MERGE_LOCATION_A, '100 Test Street');
+
+        $this->patch($url, ['location' => EventsFixture::MERGE_LOCATION_B]);
+        $this->assertResponseOk();
+        $this->assertReturnedLocation(EventsFixture::MERGE_LOCATION_B, '200 Test Street');
+
+        $this->patch($url, ['address' => 'https://example.com', 'location' => Event::VIRTUAL_LOCATION]);
+        $this->assertResponseOk();
+        $this->assertReturnedLocation(Event::VIRTUAL_LOCATION, 'https://example.com');
+
+        $this->patch($url, ['title' => 'Newer title']);
+        $this->assertResponseOk();
+        $this->assertReturnedLocation(Event::VIRTUAL_LOCATION, 'https://example.com');
+
+        $this->patch($url, ['location' => ' ']);
+        $this->assertResponseError();
+    }
+
+    private function assertReturnedLocation(string $name, string $address): void
+    {
+        $attributes = json_decode((string)$this->_response->getBody(), true)['data']['attributes'];
+        $this->assertEquals($name, $attributes['location']);
+        $this->assertEquals($address, $attributes['address']);
     }
 }

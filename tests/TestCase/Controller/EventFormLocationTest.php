@@ -89,9 +89,8 @@ class EventFormLocationTest extends ApplicationTest
 
         $event = $this->getNewestEvent();
         $this->assertSame($secondId, $event->location_id);
-        $this->assertEquals('999 Other Street', $event->address);
-        $this->assertEquals(EventsFixture::MERGE_LOCATION_A_SLUG, $event->location_slug);
-        $this->assertEquals(4, $this->countLocations());
+        $this->assertEquals('999 Other Street', $event->location_address);
+        $this->assertEquals(5, $this->countLocations());
     }
 
     /**
@@ -120,8 +119,8 @@ class EventFormLocationTest extends ApplicationTest
 
         $event = $this->getNewestEvent();
         $this->assertSame($location->id, $event->location_id);
-        $this->assertEquals('Brand New Venue', $event->location);
-        $this->assertEquals('5 New Street', $event->address);
+        $this->assertEquals('Brand New Venue', $event->location_name);
+        $this->assertEquals('5 New Street', $event->location_address);
     }
 
     /**
@@ -138,7 +137,7 @@ class EventFormLocationTest extends ApplicationTest
         ]);
         $this->assertRedirect();
         $this->assertSame(LocationsFixture::LOCATION_WITH_NEIGHBORHOOD, $this->getNewestEvent()->location_id);
-        $this->assertEquals(3, $this->countLocations());
+        $this->assertEquals(4, $this->countLocations());
     }
 
     /**
@@ -176,7 +175,7 @@ class EventFormLocationTest extends ApplicationTest
         $this->editEvent($data + ['title' => 'Should not be saved']);
         $this->assertResponseOk();
         $this->assertFalse($eventsTable->exists(['title' => 'Should not be saved']));
-        $this->assertEquals(4, $this->countLocations());
+        $this->assertEquals(5, $this->countLocations());
     }
 
     /**
@@ -189,7 +188,7 @@ class EventFormLocationTest extends ApplicationTest
     {
         $this->addEvent(['location' => 'Brand New Venue', 'title' => '']);
         $this->assertResponseOk();
-        $this->assertEquals(3, $this->countLocations());
+        $this->assertEquals(4, $this->countLocations());
     }
 
     /**
@@ -212,8 +211,8 @@ class EventFormLocationTest extends ApplicationTest
             ->get(LocationsFixture::LOCATION_WITHOUT_EVENTS);
         $this->assertEquals('3 Filled Street', $location->address);
         $this->assertSame(NeighborhoodsFixture::NEIGHBORHOOD_ID, $location->neighborhood_id);
-        $this->assertEquals('3 Filled Street', $this->getNewestEvent()->address);
-        $this->assertEquals(3, $this->countLocations());
+        $this->assertEquals('3 Filled Street', $this->getNewestEvent()->location_address);
+        $this->assertEquals(4, $this->countLocations());
     }
 
     /**
@@ -272,12 +271,11 @@ class EventFormLocationTest extends ApplicationTest
         $this->editEvent(['address' => '', 'location' => 'Brand New Venue']);
         $this->assertRedirect();
 
-        /** @var Event $event */
-        $event = TableRegistry::getTableLocator()->get('Events')->get(EventsFixture::EVENT_AT_MERGE_LOCATION_A);
-        $this->assertEquals('Brand New Venue', $event->location);
-        $this->assertEquals('brand-new-venue', $event->location_slug);
+        $event = $this->getEditedEvent();
+        $this->assertEquals('Brand New Venue', $event->location_name);
+        $this->assertEquals('brand-new-venue', $event->associated_location->slug);
         $this->assertNotEquals(LocationsFixture::LOCATION_WITH_NEIGHBORHOOD, $event->location_id);
-        $this->assertEquals(4, $this->countLocations());
+        $this->assertEquals(5, $this->countLocations());
     }
 
     /**
@@ -300,20 +298,73 @@ class EventFormLocationTest extends ApplicationTest
             $this->addEvent(['address' => $url, 'location' => Event::VIRTUAL_LOCATION]);
             $this->assertRedirect();
             $event = $this->getNewestEvent();
-            $this->assertEquals($url, $event->address);
+            $this->assertEquals($url, $event->location_address);
             $locationIds[] = $event->location_id;
         }
 
         $this->editEvent(['address' => 'https://example.com/c', 'location' => Event::VIRTUAL_LOCATION]);
         $this->assertRedirect();
-        /** @var Event $event */
-        $event = TableRegistry::getTableLocator()->get('Events')->get(EventsFixture::EVENT_AT_MERGE_LOCATION_A);
-        $this->assertEquals('https://example.com/c', $event->address);
+        $event = $this->getEditedEvent();
+        $this->assertEquals('https://example.com/c', $event->location_address);
         $locationIds[] = $event->location_id;
 
         $this->assertCount(1, array_unique($locationIds));
         $this->assertNull($locationsTable->get($locationIds[0])->address);
-        $this->assertEquals(5, $this->countLocations());
+        $this->assertEquals(6, $this->countLocations());
+    }
+
+    /**
+     * Tests that a duplicated event keeps its location and, if virtual, its URL
+     *
+     * @return void
+     * @throws \PHPUnit\Exception
+     */
+    public function testDuplicateKeepsLocation()
+    {
+        $this->addEvent(['address' => 'https://example.com', 'location' => Event::VIRTUAL_LOCATION]);
+        $original = $this->getNewestEvent();
+
+        $this->post(
+            ['controller' => 'Events', 'action' => 'duplicate', $original->id],
+            ['date' => date('Y-m-d', strtotime('+2 days'))]
+        );
+        $this->assertRedirect();
+
+        $duplicate = $this->getNewestEvent();
+        $this->assertNotEquals($original->id, $duplicate->id);
+        $this->assertSame($original->location_id, $duplicate->location_id);
+        $this->assertEquals('https://example.com', $duplicate->location_address);
+    }
+
+    /**
+     * Tests that pages listing or filtering events by location use the associated locations
+     *
+     * @return void
+     * @throws \PHPUnit\Exception
+     */
+    public function testPagesUseAssociatedLocations()
+    {
+        $this->get('/location/' . EventsFixture::MERGE_LOCATION_A_SLUG . '/past');
+        $this->assertResponseOk();
+        $this->assertEquals(EventsFixture::MERGE_LOCATION_A, $this->viewVariable('locationName'));
+        $this->assertEquals(2, $this->viewVariable('count'));
+        $this->assertResponseContains('100 Test Street');
+
+        $this->get(['controller' => 'Events', 'action' => 'locationsPast']);
+        $this->assertResponseOk();
+        $this->assertContains(
+            ['name' => EventsFixture::MERGE_LOCATION_B, 'slug' => EventsFixture::MERGE_LOCATION_B_SLUG],
+            $this->viewVariable('locations')
+        );
+
+        $this->get(['controller' => 'Events', 'action' => 'view', EventsFixture::EVENT_AT_MERGE_LOCATION_A]);
+        $this->assertResponseOk();
+        $this->assertResponseContains(EventsFixture::MERGE_LOCATION_A);
+        $this->assertResponseContains('100 Test Street');
+
+        $this->get(['controller' => 'Events', 'action' => 'search', '?' => ['q' => 'test venue a', 'direction' => 'past']]);
+        $this->assertResponseOk();
+        $this->assertEquals(2, $this->viewVariable('counts')['past']);
     }
 
     /**
@@ -403,7 +454,22 @@ class EventFormLocationTest extends ApplicationTest
     private function getNewestEvent(): Event
     {
         /** @var Event $event */
-        $event = TableRegistry::getTableLocator()->get('Events')->find()->orderByDesc('id')->firstOrFail();
+        $event = TableRegistry::getTableLocator()
+            ->get('Events')
+            ->find()
+            ->contain(['AssociatedLocations'])
+            ->orderByDesc('Events.id')
+            ->firstOrFail();
+
+        return $event;
+    }
+
+    private function getEditedEvent(): Event
+    {
+        /** @var Event $event */
+        $event = TableRegistry::getTableLocator()
+            ->get('Events')
+            ->get(EventsFixture::EVENT_AT_MERGE_LOCATION_A, contain: ['AssociatedLocations']);
 
         return $event;
     }

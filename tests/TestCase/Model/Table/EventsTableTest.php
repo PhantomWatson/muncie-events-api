@@ -125,46 +125,4 @@ class EventsTableTest extends TestCase
     {
         $this->markTestIncomplete('Not implemented yet.');
     }
-
-    /**
-     * Test getUniqueLocationNames method
-     *
-     * @return void
-     */
-    public function testGetUniqueLocationNames()
-    {
-        $locationNames = $this->Events->getUniqueLocationNames();
-
-        $this->assertContains(EventsFixture::MERGE_LOCATION_A, $locationNames);
-        $this->assertContains(EventsFixture::MERGE_LOCATION_B, $locationNames);
-        $this->assertSame($locationNames, array_unique($locationNames));
-
-        $sorted = $locationNames;
-        sort($sorted);
-        $this->assertSame($sorted, $locationNames);
-    }
-
-    /**
-     * Test mergeLocations method
-     *
-     * @return void
-     */
-    public function testMergeLocations()
-    {
-        $count = $this->Events->mergeLocations(
-            EventsFixture::MERGE_LOCATION_A,
-            EventsFixture::MERGE_LOCATION_B
-        );
-        $this->assertEquals(2, $count);
-
-        foreach ([EventsFixture::EVENT_AT_MERGE_LOCATION_A, EventsFixture::EVENT_AT_MERGE_LOCATION_A_2] as $eventId) {
-            $event = $this->Events->get($eventId);
-            $this->assertEquals(EventsFixture::MERGE_LOCATION_B, $event->location);
-            $this->assertEquals(EventsFixture::MERGE_LOCATION_B_SLUG, $event->location_slug);
-        }
-
-        $untouchedEvent = $this->Events->get(EventsFixture::EVENT_AT_MERGE_LOCATION_B);
-        $this->assertEquals(EventsFixture::MERGE_LOCATION_B, $untouchedEvent->location);
-        $this->assertEquals(EventsFixture::MERGE_LOCATION_B_SLUG, $untouchedEvent->location_slug);
-    }
 }
