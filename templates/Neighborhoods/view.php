@@ -56,7 +56,7 @@ use Cake\Utility\Text;
 
             <?php if ($neighborhood->url) : ?>
                 <li>
-                    For more information about <?= $neighborhood->name ?> Neighborhood, visit
+                    For more information about this neighborhood, visit
                     <a href="<?= $neighborhood->url ?>"><?= $neighborhood->url ?></a>.
                 </li>
             <?php endif; ?>
