@@ -60,6 +60,11 @@ $locationFieldOptions = [
     // Whether the form is being shown again after a submission, in which case its values should be kept
     'isResubmission' => !$this->request->is('get'),
     'names' => $locationNames,
+    'neighborhoodLookupUrl' => $this->Url->build([
+        'controller' => 'Locations',
+        'action' => 'neighborhood',
+        'prefix' => false,
+    ]),
     'selectedId' => $selectedLocationId,
 ];
 

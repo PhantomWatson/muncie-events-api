@@ -11,10 +11,12 @@ class EventLocationFields {
      * @param {string} options.lookupUrl URL that returns the locations with a given name
      * @param {Object[]} options.matches Locations matching the name that the form was loaded with
      * @param {string[]} options.names Location names to suggest
+     * @param {string} options.neighborhoodLookupUrl URL that returns the neighborhood that an address is in
      * @param {number|null} options.selectedId ID of the location that the form was loaded with
      */
-    constructor({isResubmission, lookupUrl, matches, names, selectedId}) {
+    constructor({isResubmission, lookupUrl, matches, names, neighborhoodLookupUrl, selectedId}) {
         this.lookupUrl = lookupUrl;
+        this.neighborhoodLookupUrl = neighborhoodLookupUrl;
         this.addressInput = document.getElementById('EventAddress');
         this.addressLabel = document.querySelector('#eventform_address > label');
         this.addressSelect = document.getElementById('event-location-id');
@@ -29,6 +31,11 @@ class EventLocationFields {
         // The name that the fields currently reflect, and a counter used to ignore outdated lookups
         this.resolvedName = null;
         this.lookupCount = 0;
+        // The address that the neighborhood was last looked up for, a timer for looking it up after typing stops,
+        // and a counter used to ignore outdated neighborhood lookups
+        this.lastNeighborhoodAddress = '';
+        this.neighborhoodLookupCount = 0;
+        this.neighborhoodLookupTimer = null;
 
         this.setupAutocomplete(names);
         this.setupListeners();
@@ -71,6 +78,11 @@ class EventLocationFields {
         });
         this.neighborhoodSelect.addEventListener('change', () => {
             this.newNeighborhoodId = this.neighborhoodSelect.value;
+        });
+        this.addressInput.addEventListener('blur', () => this.lookUpNeighborhood());
+        this.addressInput.addEventListener('input', () => {
+            clearTimeout(this.neighborhoodLookupTimer);
+            this.neighborhoodLookupTimer = setTimeout(() => this.lookUpNeighborhood(), 3000);
         });
         document.getElementById('is-virtual').addEventListener('change', () => {
             // A URL isn't an address and vice versa
@@ -176,6 +188,56 @@ class EventLocationFields {
             this.showExisting(locations);
         } else {
             this.showNew();
+        }
+    }
+
+    /**
+     * Selects the neighborhood that the entered address is in, if this is the address of a new location
+     */
+    async lookUpNeighborhood() {
+        clearTimeout(this.neighborhoodLookupTimer);
+
+        const address = this.addressInput.value.trim();
+        const isNewLocation = !this.isVirtual()
+            && !this.addressInput.disabled
+            && !this.addressInput.hidden
+            && !this.neighborhoodSelect.disabled;
+        if (!isNewLocation || address === '' || address === this.lastNeighborhoodAddress) {
+            return;
+        }
+
+        this.lastNeighborhoodAddress = address;
+        const lookupNumber = ++this.neighborhoodLookupCount;
+        let neighborhoodName = null;
+        try {
+            const response = await fetch(`${this.neighborhoodLookupUrl}?${new URLSearchParams({address})}`, {
+                headers: {'Accept': 'application/json'},
+            });
+            if (!response.ok) {
+                throw new Error(`Neighborhood lookup failed with status ${response.status}`);
+            }
+            neighborhoodName = (await response.json()).neighborhood;
+        } catch (error) {
+            console.error(error);
+
+            return;
+        }
+
+        // The address has changed since this lookup started, or the form is no longer for a new location
+        if (
+            !neighborhoodName
+            || lookupNumber !== this.neighborhoodLookupCount
+            || this.addressInput.value.trim() !== address
+            || this.neighborhoodSelect.disabled
+        ) {
+            return;
+        }
+
+        const option = Array.from(this.neighborhoodSelect.options)
+            .find((option) => option.text.includes(neighborhoodName));
+        if (option) {
+            this.neighborhoodSelect.value = option.value;
+            this.newNeighborhoodId = option.value;
         }
     }
 
