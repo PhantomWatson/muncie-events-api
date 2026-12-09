@@ -568,13 +568,35 @@ class EventsController extends AppController
                 ->all()
                 ->extract('name')
                 ->toList(),
-            'neighborhoods' => $locationsTable->Neighborhoods
-                ->find('list')
-                ->orderBy(['Neighborhoods.name' => 'ASC'])
-                ->toArray(),
+            'neighborhoods' => $this->getNeighborhoodOptions(),
             'selectedLocationId' => $selectedLocationId,
             'selectedNeighborhoodId' => $selectedNeighborhoodId,
         ]);
+    }
+
+    /**
+     * Returns neighborhood names for a menu, keyed by ID, with each neighborhood's aliases listed in parentheses
+     *
+     * @return array<int, string>
+     */
+    private function getNeighborhoodOptions(): array
+    {
+        /** @var \App\Model\Table\LocationsTable $locationsTable */
+        $locationsTable = $this->fetchTable('Locations');
+        $options = [];
+        $neighborhoods = $locationsTable->Neighborhoods
+            ->find()
+            ->contain(['NeighborhoodAliases' => fn ($q) => $q->orderBy(['NeighborhoodAliases.name' => 'ASC'])])
+            ->orderBy(['Neighborhoods.name' => 'ASC']);
+        /** @var \App\Model\Entity\Neighborhood $neighborhood */
+        foreach ($neighborhoods as $neighborhood) {
+            $aliases = array_map(fn ($alias) => $alias->name, $neighborhood->neighborhood_aliases);
+            $options[$neighborhood->id] = $aliases
+                ? sprintf('%s (%s)', $neighborhood->name, implode(', ', $aliases))
+                : $neighborhood->name;
+        }
+
+        return $options;
     }
 
     /**
