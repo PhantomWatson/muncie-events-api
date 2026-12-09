@@ -801,6 +801,18 @@ class EventsController extends AppController
         if ($locationName == '') {
             $locationName = $locationSlug;
         }
+
+        // Nab neighborhood
+        $neighborhoodsTable = $this->fetchTable('Neighborhoods');
+        $neighborhoods = $neighborhoodsTable
+            ->find()
+            ->select(['Neighborhoods.id', 'Neighborhoods.name', 'Neighborhoods.slug'])
+            ->matching('Locations', function ($q) use ($locationSlug) {
+                return $q->where(['Locations.slug' => $locationSlug]);
+            })
+            ->distinct('Neighborhoods.id')
+            ->all();
+
         $pageTitle = $locationName == Event::VIRTUAL_LOCATION ? 'Virtual Events' : $locationName;
 
         $this->set([
@@ -811,6 +823,7 @@ class EventsController extends AppController
             'locationName' => $locationName,
             'locationSlug' => $locationSlug,
             'pageTitle' => $pageTitle,
+            'neighborhoods' => $neighborhoods,
         ]);
     }
 

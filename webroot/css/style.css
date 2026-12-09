@@ -6642,6 +6642,13 @@ table.feeds tbody td:last-child {
 .admin-neighborhoods form > div {
   padding: 0;
 }
+.location-details-card {
+  margin-bottom: 2em;
+}
+.location-details-card ul {
+  margin-bottom: 0;
+  padding-left: 2em;
+}
 #sidebar {
   float: right;
   padding-right: 10px;

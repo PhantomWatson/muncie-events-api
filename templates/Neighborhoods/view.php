@@ -15,47 +15,54 @@ use Cake\Utility\Text;
 
 <?= $this->element('Header/event_header') ?>
 
-<?= $this->element('page_title', ['pageTitle' => sprintf(
-    '%s - %s %s %s',
-    $neighborhood->name,
-    number_format($count),
-    $direction,
-    __n('event', 'events', $count),
-)]) ?>
+<?= $this->element('page_title', ['pageTitle' => $neighborhood->name]) ?>
 
-<?php if ($neighborhood->neighborhood_aliases) : ?>
-    <p>
-        This neighborhood is also known as
-        <?= Text::toList(
-            array_map(fn ($alias) => $alias->name, $neighborhood->neighborhood_aliases)
-        ) ?>.
-    </p>
-<?php endif; ?>
+<div class="card location-details-card">
+    <div class="card-body">
+        <strong>About this neighborhood</strong>
+        <ul>
+            <li>
+                <?= sprintf(
+                    '%s %s %s',
+                    number_format($count),
+                    $direction,
+                    __n('event', 'events', $count)
+                ) ?>
+                /
+                <?= $this->Html->link(
+                    sprintf(
+                        '%s %s %s',
+                        number_format($countOppositeDirection),
+                        $oppositeDirection,
+                        __n('event', 'events', $countOppositeDirection)
+                    ),
+                    [
+                        'controller' => 'Neighborhoods',
+                        'action' => 'view',
+                        $neighborhood->slug,
+                        $oppositeDirection,
+                    ]
+                ) ?>
+            </li>
 
-<?php if ($neighborhood->url) : ?>
-    <p>
-        For more information about <?= $neighborhood->name ?> Neighborhood, visit
-        <a href="<?= $neighborhood->url ?>"><?= $neighborhood->url ?></a>.
-    </p>
-<?php endif; ?>
+            <?php if ($neighborhood->neighborhood_aliases) : ?>
+                <li>
+                    This neighborhood is also known as
+                    <?= Text::toList(
+                        array_map(fn ($alias) => $alias->name, $neighborhood->neighborhood_aliases)
+                    ) ?>.
+                </li>
+            <?php endif; ?>
 
-<p>
-    <?= $this->Html->link(
-        sprintf(
-            '%s %s %s %s',
-            number_format($countOppositeDirection),
-            $oppositeDirection,
-            $neighborhood->name,
-            __n('event', 'events', $countOppositeDirection)
-        ),
-        [
-            'controller' => 'Neighborhoods',
-            'action' => 'view',
-            $neighborhood->slug,
-            $oppositeDirection,
-        ]
-    ) ?>
-</p>
+            <?php if ($neighborhood->url) : ?>
+                <li>
+                    For more information about <?= $neighborhood->name ?> Neighborhood, visit
+                    <a href="<?= $neighborhood->url ?>"><?= $neighborhood->url ?></a>.
+                </li>
+            <?php endif; ?>
+        </ul>
+    </div>
+</div>
 
 <?php if ($events->count() > 0) : ?>
     <?= $this->element('Events/accordion/wrapper', ['sortNewestFirst' => $direction == 'past']) ?>
