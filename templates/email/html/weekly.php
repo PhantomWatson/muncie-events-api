@@ -62,7 +62,7 @@ $eventsByDate = CalendarHelper::arrangeByDate($events);
                     - <?= $event->time_end->format('g:ia') ?>
                 <?php endif; ?>
                 @
-                <?= $event->location ?>
+                <?= $event->location_name ?>
             </p>
         <?php endforeach; ?>
     <?php endforeach; ?>

@@ -4,9 +4,12 @@ namespace App\Controller\Api\V1;
 use App\Alert\NewEventAlert;
 use App\Controller\ApiController;
 use App\Form\EventForm;
+use App\Model\Entity\Event;
+use App\Model\Entity\Location;
 use Cake\Http\Exception\BadRequestException;
 use Cake\Http\Exception\ForbiddenException;
 use Cake\Http\Exception\InternalErrorException;
+use Cake\Log\Log;
 use Cake\ORM\TableRegistry;
 use Exception;
 
@@ -273,13 +276,28 @@ class EventsController extends ApiController
             $dates = [$dates];
         }
 
+        // Fetch or create location
+        /** @var \App\Model\Table\LocationsTable $locationsTable */
+        $locationsTable = $this->fetchTable('Locations');
+        [$location, $isNewLocation] = $locationsTable->resolveForEventForm($data) ?? [null, false];
+
         // Add event(s)
         $addedEvents = [];
         sort($dates);
         $eventForm = new EventForm();
-        foreach ($dates as $date) {
-            $addedEvents[] = $eventForm->addSingleEvent($data, $date, $this->tokenUser);
+        try {
+            foreach ($dates as $date) {
+                $addedEvents[] = $eventForm->addSingleEvent($data, $date, $this->tokenUser, $location);
+            }
+        } catch (Exception $e) {
+            // On error, avoid creating an orphaned location
+            if ($isNewLocation) {
+                $locationsTable->deleteIfUnused($location);
+            }
+
+            throw $e;
         }
+        $this->saveLocationChanges($location);
 
         // Associate events with a series, if applicable
         if (count($dates) > 1) {
@@ -315,7 +333,14 @@ class EventsController extends ApiController
         if (!$eventExists) {
             throw new BadRequestException("Event with ID $eventId not found");
         }
-        $event = $this->Events->get($eventId, contain: ['Categories', 'EventSeries', 'Images', 'Tags', 'Users']);
+        $event = $this->Events->get($eventId, contain: [
+            'AssociatedLocations',
+            'Categories',
+            'EventSeries',
+            'Images',
+            'Tags',
+            'Users',
+        ]);
 
         // Check user permission
         if (!$this->tokenUser || $event->user_id != $this->tokenUser->id) {
@@ -351,9 +376,7 @@ class EventsController extends ApiController
             'fields' => [
                 'title',
                 'description',
-                'location',
                 'location_details',
-                'address',
                 'category_id',
                 'date',
                 'time_start',
@@ -365,20 +388,75 @@ class EventsController extends ApiController
         ]);
         $event->processTags($data['tag_ids'] ?? [], $data['tag_names'] ?? []);
         $event->setImageJoinData($data['images'] ?? []);
-        $event->setLocationSlug();
         $event->category = $this->Events->Categories->get($event->category_id);
+        [$location, $isNewLocation] = $this->resolveEditedLocation($event, $data);
+        if ($location) {
+            $url = $data['address'] ?? $event->virtual_url;
+            $event->setAssociatedLocation($location, is_string($url) ? $url : '');
+        }
         $saved = $this->Events->save($event, [
             'associated' => ['Images', 'Tags'],
         ]);
         if (!$saved) {
+            // On error, avoid creating an orphaned location
+            if ($isNewLocation) {
+                $this->fetchTable('Locations')->deleteIfUnused($location);
+            }
             $msg = $eventForm->getEventErrorMessage($event);
             throw new BadRequestException($msg);
         }
+        $this->saveLocationChanges($location);
 
         $this->set([
             'event' => $event,
         ]);
         $this->viewBuilder()->setOption('serialize', ['event']);
+    }
+
+    /**
+     * Determines the location that an event is being moved to or kept at by an edit request
+     *
+     * @param \App\Model\Entity\Event $event Event being edited, with AssociatedLocations contained
+     * @param array $data Request data
+     * @return array{0: \App\Model\Entity\Location|null, 1: bool} The location (null if the request doesn't affect it)
+     *                                                            and whether it was just created
+     * @throws \Cake\Http\Exception\BadRequestException
+     */
+    private function resolveEditedLocation(Event $event, array $data): array
+    {
+        $hasAddress = isset($data['address']);
+        if (!isset($data['location']) && !$hasAddress && !isset($data['location_id'])) {
+            return [null, false];
+        }
+
+        $current = $event->associated_location;
+        $name = $data['location'] ?? $current?->name;
+        $locationNameIsUnchanged = is_string($name) && $current && strcasecmp(trim($name), $current->name) === 0;
+
+        // Keep the current location unless the request distinguishes a different one
+        $locationIsUnchanged = $locationNameIsUnchanged && !$hasAddress;
+
+        /** @var \App\Model\Table\LocationsTable $locationsTable */
+        $locationsTable = $this->fetchTable('Locations');
+
+        return $locationsTable->resolveForEventForm([
+            'address' => $data['address'] ?? null,
+            'location' => $name,
+            'location_id' => $data['location_id'] ?? ($locationIsUnchanged ? (string)$current->id : null),
+        ]) ?? [null, false];
+    }
+
+    /**
+     * Saves any address that the request added to an existing location
+     *
+     * @param \App\Model\Entity\Location|null $location Location of the saved event
+     * @return void
+     */
+    private function saveLocationChanges(?Location $location): void
+    {
+        if ($location?->isDirty() && !$this->fetchTable('Locations')->save($location)) {
+            Log::error('Error updating location #' . $location->id . ' from the API');
+        }
     }
 
     /**

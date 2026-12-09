@@ -4,8 +4,6 @@
  * @var \App\Model\Entity\Event $event
  */
 
-use App\Model\Entity\Event;
-
 ?>
 
 <div class="event">
@@ -24,22 +22,26 @@ use App\Model\Entity\Event;
             <tr>
                 <th>Where</th>
                 <td>
-                    <?= $this->Html->link(
-                        $event->location,
-                        [
-                            'plugin' => false,
-                            'prefix' => false,
-                            'controller' => 'Events',
-                            'action' => 'location',
-                            'location' => $event->location_slug,
-                        ]
-                    ) ?>
-                    <?php if ($event->location == Event::VIRTUAL_LOCATION): ?>
+                    <?php if ($event->associated_location): ?>
+                        <?= $this->Html->link(
+                            $event->location_name,
+                            [
+                                'plugin' => false,
+                                'prefix' => false,
+                                'controller' => 'Events',
+                                'action' => 'location',
+                                'location' => $event->associated_location->slug,
+                            ]
+                        ) ?>
+                    <?php endif; ?>
+                    <?php if ($event->location_medium === 'virtual'): ?>
                         <br />
-                        <?= $event->address ? $this->Text->autoLinkUrls($event->address) : 'URL not provided' ?>
+                        <?= $event->location_address
+                            ? $this->Text->autoLinkUrls($event->location_address)
+                            : 'URL not provided' ?>
                     <?php else: ?>
                         <?= $event->location_details ? '<br />' . $event->location_details : null ?>
-                        <?= $event->address ? '<br />' . $event->address : null ?>
+                        <?= $event->location_address ? '<br />' . $event->location_address : null ?>
                     <?php endif; ?>
                 </td>
             </tr>

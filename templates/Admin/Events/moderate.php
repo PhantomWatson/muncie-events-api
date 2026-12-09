@@ -12,18 +12,22 @@
 use App\Model\Entity\Event;
 use App\Model\Entity\Image;
 use App\Model\Entity\Tag;
-use App\View\AppView;
 use Cake\Utility\Inflector;
 
 $displayedEventFields = [
     'title',
     'description',
-    'location',
+    'location_name',
     'location_details',
-    'address',
+    'location_address',
     'age_restriction',
     'cost',
     'source',
+];
+
+$fieldLabels = [
+    'location_address' => 'Address',
+    'location_name' => 'Location',
 ];
 
 $getSeriesPartEventIds = function (Event $event) use ($groupedEvents)
@@ -252,7 +256,7 @@ $getEditLink = function (Event $event) use ($getCountInGroup)
                             <?php if (!empty($event->$field)): ?>
                                 <tr>
                                     <th>
-                                        <?= Inflector::humanize($field) ?>
+                                        <?= $fieldLabels[$field] ?? Inflector::humanize($field) ?>
                                     </th>
                                     <td>
                                         <?= $event->$field ?>

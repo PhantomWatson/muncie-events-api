@@ -51,14 +51,14 @@ class JsonLdHelper extends Helper
             $data['eventAttendanceMode'] = 'https://schema.org/OnlineEventAttendanceMode';
             $data['location'] = [
                 '@type' => 'VirtualLocation',
-                'url' => $event->address ?: $url,
+                'url' => $event->location_address ?: $url,
             ];
         } else {
             $data['eventAttendanceMode'] = 'https://schema.org/OfflineEventAttendanceMode';
             $data['location'] = [
                 '@type' => 'Place',
-                'name' => $event->location,
-                'address' => $event->address ?: $event->location,
+                'name' => $event->location_name,
+                'address' => $event->location_address ?: $event->location_name,
             ];
         }
 

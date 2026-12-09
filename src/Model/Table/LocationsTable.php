@@ -7,6 +7,7 @@ use Cake\Http\Exception\BadRequestException;
 use Cake\I18n\DateTime;
 use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
+use Cake\ORM\TableRegistry;
 use Cake\Utility\Hash;
 use Cake\Validation\Validator;
 
@@ -17,11 +18,6 @@ use Cake\Validation\Validator;
  */
 class LocationsTable extends Table
 {
-    /**
-     * The longest name or address that an event can store a copy of
-     */
-    public const MAX_EVENT_COPY_LENGTH = 100;
-
     /**
      * Initialize method
      *
@@ -56,13 +52,13 @@ class LocationsTable extends Table
     {
         $validator
             ->scalar('name')
-            ->maxLength('name', 255, 'Location names cannot be longer than 255 characters.')
+            ->maxLength('name', 100, 'Location names cannot be longer than 100 characters.')
             ->requirePresence('name', 'create')
             ->notEmptyString('name', 'Location name cannot be blank.');
 
         $validator
             ->scalar('address', 'Addresses must be text.')
-            ->maxLength('address', 255, 'Addresses cannot be longer than 255 characters.')
+            ->maxLength('address', 100, 'Addresses cannot be longer than 100 characters.')
             ->allowEmptyString('address');
 
         $validator
@@ -113,9 +109,7 @@ class LocationsTable extends Table
         // A single query, since the events table uses MyISAM and can't be rolled back by a transaction
         $count = $this->Events->getTarget()->updateAll(
             [
-                'location' => $retained->name,
                 'location_id' => $retained->id,
-                'location_slug' => Event::getLocationSlug($retained->name),
                 'modified' => DateTime::now(),
             ],
             ['location_id IN' => array_column($merged, 'id')]
@@ -123,6 +117,37 @@ class LocationsTable extends Table
         $this->deleteManyOrFail($merged);
 
         return $count;
+    }
+
+    /**
+     * Returns the distinct names and slugs of locations with published events, ignoring "The" when sorting by name
+     *
+     * @param string $direction Either 'upcoming' or 'past'
+     * @return list<array{name: string, slug: string}>
+     */
+    public function getNamesAndSlugsWithEvents(string $direction): array
+    {
+        $eventsTable = TableRegistry::getTableLocator()->get('Events');
+        $locationIds = $eventsTable
+            ->find('published')
+            ->find($direction)
+            ->select(['Events.location_id']);
+        $locations = $this
+            ->find()
+            ->select(['Locations.name', 'Locations.slug'])
+            ->distinct(['Locations.name', 'Locations.slug'])
+            ->where(['Locations.id IN' => $locationIds])
+            ->enableHydration(false)
+            ->toArray();
+
+        usort($locations, function ($a, $b) {
+            return strcasecmp(
+                preg_replace('/^the /i', '', $a['name']),
+                preg_replace('/^the /i', '', $b['name'])
+            );
+        });
+
+        return $locations;
     }
 
     /**
@@ -178,9 +203,6 @@ class LocationsTable extends Table
                 return [$match, false];
             }
         }
-
-        // For virtual events, the address is the URL, which is only stored with the event
-        $this->checkEventCopyLength($name, $address);
 
         if ($isVirtual) {
             /** @var \App\Model\Entity\Location|null $shared */
@@ -258,7 +280,6 @@ class LocationsTable extends Table
     {
         $changes = [];
         if (trim((string)$location->address) === '' && $address !== '') {
-            $this->checkEventCopyLength($address);
             $changes['address'] = $address;
         }
         if (!$location->neighborhood_id && $neighborhoodId !== '') {
@@ -274,23 +295,6 @@ class LocationsTable extends Table
             throw new BadRequestException(
                 'The location could not be updated. ' . implode(' ', Hash::flatten($location->getErrors()))
             );
-        }
-    }
-
-    /**
-     * @param string ...$values Location names and/or addresses that will be copied into an event
-     * @return void
-     * @throws \Cake\Http\Exception\BadRequestException
-     */
-    private function checkEventCopyLength(string ...$values): void
-    {
-        foreach ($values as $value) {
-            if (mb_strlen($value) > self::MAX_EVENT_COPY_LENGTH) {
-                throw new BadRequestException(sprintf(
-                    'Location names and addresses cannot be longer than %d characters.',
-                    self::MAX_EVENT_COPY_LENGTH
-                ));
-            }
         }
     }
 

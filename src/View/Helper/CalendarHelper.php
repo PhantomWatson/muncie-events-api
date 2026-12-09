@@ -219,14 +219,14 @@ class CalendarHelper extends Helper
             ]
         );
 
-        $address = trim($event['address']) ?: 'Muncie, IN';
+        $address = trim($event->location_address) ?: 'Muncie, IN';
         if (mb_stripos($address, 'Muncie') === false) {
             $address .= ', Muncie, IN';
         }
 
         $location = sprintf(
             '%s%s (%s)',
-            $event['location'],
+            $event->location_name,
             $event['location_details'] ? ', ' . $event['location_details'] : '',
             $address
         );

@@ -41,9 +41,12 @@ class NeighborhoodsController extends AppController
         $baseQuery = $this->Events
             ->find('published')
             ->find('withAllAssociated')
-            ->matching('AssociatedLocations', function ($q) use ($neighborhood) {
-                return $q->where(['AssociatedLocations.neighborhood_id' => $neighborhood->id]);
-            });
+            ->where([
+                'Events.location_id IN' => $this->fetchTable('Locations')
+                    ->find()
+                    ->select(['Locations.id'])
+                    ->where(['Locations.neighborhood_id' => $neighborhood->id]),
+            ]);
 
         $mainQuery = (clone $baseQuery)->find($direction);
         $oppositeDirection = Application::oppositeDirection($direction);

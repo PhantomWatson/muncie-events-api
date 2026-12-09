@@ -51,9 +51,9 @@ class EventSchema extends EntitySchema
         $attributes = [
             'title' => $entity->title,
             'description' => $entity->description_autolinked,
-            'location' => $entity->location,
+            'location' => $entity->location_name,
             'location_details' => $entity->location_details ? $entity->location_details : null,
-            'address' => $entity->address ? $entity->address : null,
+            'address' => $entity->location_address ?: null,
             'user' => $entity->user ?
                 [
                     'name' => $entity->user->name,

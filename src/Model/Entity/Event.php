@@ -1,7 +1,6 @@
 <?php
 namespace App\Model\Entity;
 
-use App\Model\Table\LocationsTable;
 use App\Model\Table\TagsTable;
 use Cake\Datasource\Exception\RecordNotFoundException;
 use Cake\Http\Exception\BadRequestException;
@@ -23,10 +22,11 @@ use function Cake\Core\h;
  * @property int $id
  * @property string $title
  * @property string|null $description
- * @property string $location
+ * @property string $location Deprecated, use $associated_location
  * @property string $location_details
- * @property string $location_slug
- * @property string $address
+ * @property string $location_slug Deprecated, use $associated_location
+ * @property string $address Deprecated, use $associated_location
+ * @property string $virtual_url URL of a virtual event, otherwise blank
  * @property int|null $user_id
  * @property int $category_id
  * @property int|null $series_id
@@ -41,7 +41,9 @@ use function Cake\Core\h;
  * @property int|null $approved_by
  * @property \Cake\I18n\DateTime|null $created
  * @property \Cake\I18n\DateTime|null $modified
+ * @property string $location_address The location's address, or a virtual event's URL
  * @property string $location_medium 'physical' or 'virtual'
+ * @property string $location_name
  * @property string $description_plaintext
  * @property string|null $description_autolinked
  * @property string $ical_time_start
@@ -120,9 +122,7 @@ class Event extends Entity
     protected array $_accessible = [
         'title' => true,
         'description' => true,
-        'location' => true,
         'location_details' => true,
-        'address' => true,
         'user_id' => true,
         'category_id' => true,
         'series_id' => true,
@@ -141,6 +141,9 @@ class Event extends Entity
         'event_series' => true,
         'images' => true,
         'tags' => true,
+        'associated_location' => true,
+        'location_id' => true,
+        'virtual_url' => true,
     ];
 
     /**
@@ -419,21 +422,20 @@ class Event extends Entity
     }
 
     /**
-     * Associates this event with a location and copies that location's name and address into this event
-     *
-     * A virtual event keeps its own address, which is its URL
+     * Associates this event with a location
      *
      * @param \App\Model\Entity\Location $location Location
+     * @param string $virtualUrl URL of the event, which is only kept if the location is virtual
      * @return void
      */
-    public function setAssociatedLocation(Location $location): void
+    public function setAssociatedLocation(Location $location, string $virtualUrl = ''): void
     {
         $this->location_id = $location->id;
-        $this->location = mb_substr($location->name, 0, LocationsTable::MAX_EVENT_COPY_LENGTH);
-        if (!$location->isVirtual()) {
-            $this->address = mb_substr((string)$location->address, 0, LocationsTable::MAX_EVENT_COPY_LENGTH);
-        }
-        $this->setLocationSlug();
+        $this->virtual_url = $location->isVirtual() ? trim($virtualUrl) : '';
+        $this->associated_location = $location;
+
+        // Saving an event must never also save its location
+        $this->setDirty('associated_location', false);
     }
 
     /**
@@ -454,30 +456,46 @@ class Event extends Entity
     }
 
     /**
-     * A virtual field that returns 'virtual' or 'physical' depending on whether the location name is 'Virtual Event'
+     * A virtual field that returns this event's URL if it's virtual, or otherwise its location's address
+     *
+     * Requires the AssociatedLocations association to be contained
+     *
+     * @return string
+     * @see \App\Model\Entity\Event::$location_address
+     */
+    protected function _getLocationAddress(): string
+    {
+        if ($this->associated_location?->isVirtual()) {
+            return $this->virtual_url;
+        }
+
+        return (string)$this->associated_location?->address;
+    }
+
+    /**
+     * A virtual field that returns 'virtual' or 'physical' depending on whether this event's location is virtual
+     *
+     * Requires the AssociatedLocations association to be contained
      *
      * @return string
      * @see \App\Model\Entity\Event::$location_medium
      */
     protected function _getLocationMedium()
     {
-        if ($this->location == self::VIRTUAL_LOCATION) {
-            return 'virtual';
-        }
-
-        return 'physical';
+        return $this->associated_location?->isVirtual() ? 'virtual' : 'physical';
     }
 
     /**
-     * Trims the location name
+     * A virtual field that returns the name of this event's location
      *
-     * @param string $location
+     * Requires the AssociatedLocations association to be contained
+     *
      * @return string
-     * @see \App\Model\Entity\Event::$location
+     * @see \App\Model\Entity\Event::$location_name
      */
-    protected function _getLocation($location)
+    protected function _getLocationName(): string
     {
-        return $location ? trim($location) : $location;
+        return (string)$this->associated_location?->name;
     }
 
     /**

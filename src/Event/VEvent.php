@@ -21,9 +21,9 @@ class VEvent
             'DESCRIPTION' => $event->description_plaintext,
             'LOCATION' => sprintf(
                 '%s%s%s',
-                $event->location,
+                $event->location_name,
                 $event->location_details ? ", $event->location_details" : null,
-                $event->address ? " ($event->address)" : null
+                $event->location_address ? " ($event->location_address)" : null
             ),
             'SUMMARY' => $event->title,
             'UID' => $event->id . '@muncieevents.com',

@@ -228,9 +228,7 @@ class TagsTable extends Table
                     }
 
                     if ($locationFilter) {
-                        $q->where(function (QueryExpression $exp) use ($locationFilter) {
-                            return $exp->like('location', "%$locationFilter%");
-                        });
+                        $q->find('byLocationNameSearch', name: $locationFilter);
                     }
 
                     return $q;

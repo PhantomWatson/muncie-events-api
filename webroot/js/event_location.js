@@ -36,6 +36,7 @@ class EventLocationFields {
     }
 
     initialize(matches, selectedId, isResubmission) {
+        this.setAddressMaxLength();
         const name = this.nameInput.value.trim();
         if (this.isVirtual() || name === '') {
             this.neighborhoodRow.hidden = this.isVirtual();
@@ -76,6 +77,7 @@ class EventLocationFields {
                 // A URL isn't an address and vice versa
                 this.addressInput.value = '';
                 this.reset();
+                this.setAddressMaxLength();
                 this.neighborhoodRow.hidden = this.isVirtual();
             });
         });
@@ -246,6 +248,13 @@ class EventLocationFields {
      */
     showNew() {
         this.status.textContent = '';
+    }
+
+    /**
+     * The address field holds a URL for virtual events, which can be longer than a street address
+     */
+    setAddressMaxLength() {
+        this.addressInput.maxLength = this.isVirtual() ? 255 : 100;
     }
 
     showSelectedNeighborhood() {

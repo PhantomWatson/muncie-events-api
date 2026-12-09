@@ -135,30 +135,16 @@ class NavHelper extends Helper
     /**
      * Returns an array of locations with upcoming events and the URLs to view them
      *
-     * @return list<array{location: string, location_slug: string, url: string}>
+     * @return list<array{name: string, slug: string, url: string}>
      */
     public function getLocationsWithUpcomingEvents(): array
     {
-        $eventsTable = TableRegistry::getTableLocator()->get('Events');
-
-        $locations = $eventsTable
-            ->find('published')
-            ->find('upcoming')
-            ->select(['location', 'location_slug'])
-            ->distinct(['location', 'location_slug'])
-            ->enableHydration(false)
-            ->toArray();
-
-        // Sort locations alphabetically, ignoring "The" at the beginning of names
-        usort($locations, function ($a, $b) {
-            return strcasecmp(
-                preg_replace('/^the /i', '', $a['location']),
-                preg_replace('/^the /i', '', $b['location']),
-            );
-        });
+        /** @var \App\Model\Table\LocationsTable $locationsTable */
+        $locationsTable = TableRegistry::getTableLocator()->get('Locations');
+        $locations = $locationsTable->getNamesAndSlugsWithEvents('upcoming');
 
         foreach ($locations as &$location) {
-            $location['url'] = $location['location'] == Event::VIRTUAL_LOCATION
+            $location['url'] = $location['name'] == Event::VIRTUAL_LOCATION
                 ? Router::url([
                     'plugin' => false,
                     'prefix' => false,
@@ -171,7 +157,7 @@ class NavHelper extends Helper
                     'prefix' => false,
                     'controller' => 'Events',
                     'action' => 'location',
-                    $location['location_slug'],
+                    $location['slug'],
                 ]);
         }
 

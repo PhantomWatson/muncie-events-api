@@ -67,14 +67,10 @@ class EventsTable extends Table
 
         $this->addBehavior('Search.Search');
         $this->getBehavior('Search')->searchManager()
-            ->add('q', 'Search.Like', [
-                'before' => true,
-                'after' => true,
-                'fieldMode' => 'OR',
-                'comparison' => 'LIKE',
-                'wildcardAny' => '*',
-                'wildcardOne' => '?',
-                'fields' => ['title', 'description', 'location'],
+            ->add('q', 'Search.Callback', [
+                'callback' => function (SelectQuery $query, array $args): bool {
+                    return $this->filterBySearchTerm($query, $args['q']);
+                },
             ]);
 
         $this->belongsTo('Users', [
@@ -129,17 +125,32 @@ class EventsTable extends Table
             ->requirePresence('description', 'create')
             ->allowEmptyString('description', 'Event description cannot be empty', false);
 
+        // 'location' and 'address' are submitted values that are used to determine the event's associated location
         $validator
             ->scalar('location')
+            ->maxLength('location', 100, 'Location names cannot be longer than 100 characters.')
             ->requirePresence('location', 'create')
-            ->allowEmptyString('location', 'Event location cannot be empty', false);
+            ->allowEmptyString('location', 'Event location cannot be empty', false)
+            ->notBlank('location', 'Event location cannot be empty');
 
         $validator
             ->scalar('location_details')
             ->allowEmptyString('location_details');
 
+        // For virtual events, 'address' is a URL, which is saved to events.virtual_url and can be longer
         $validator
             ->scalar('address')
+            ->maxLength('address', 255, 'URLs cannot be longer than 255 characters.')
+            ->add('address', 'maxPhysicalAddressLength', [
+                'message' => 'Addresses cannot be longer than 100 characters.',
+                'rule' => function (mixed $value, array $context): bool {
+                    // Edits that don't include a location name leave the event at its current location
+                    $location = $context['data']['location'] ?? ($context['entity'] ?? null)?->location_name;
+                    $isVirtual = is_string($location) && strcasecmp(trim($location), Event::VIRTUAL_LOCATION) === 0;
+
+                    return $isVirtual || !is_string($value) || mb_strlen($value) <= 100;
+                },
+            ])
             ->allowEmptyString('address');
 
         $validator
@@ -542,6 +553,7 @@ class EventsTable extends Table
     {
         return $query
             ->contain([
+                'AssociatedLocations',
                 'Users',
                 'Categories',
                 'EventSeries',
@@ -668,131 +680,99 @@ class EventsTable extends Table
         }
 
         if (array_key_exists('location', $options)) {
-            $query->matching('AssociatedLocations', function (SelectQuery $q) use ($options) {
-                return $q->where(['AssociatedLocations.name' => $options['location']]);
-            });
+            $query->where([
+                'Events.location_id IN' => $this->getLocationIdsQuery(['name' => $options['location']]),
+            ]);
         }
         if (array_key_exists('location_slug', $options)) {
-            $query->matching('AssociatedLocations', function (SelectQuery $q) use ($options) {
-                return $q->where(['AssociatedLocations.slug' => $options['location_slug']]);
-            });
+            $query->where([
+                'Events.location_id IN' => $this->getLocationIdsQuery(['slug' => $options['location_slug']]),
+            ]);
         }
 
         return $query;
     }
 
     /**
+     * Finds events at locations whose names contain the provided string
+     *
+     * @param SelectQuery $query Query
+     * @param array $options Array of options, with 'name' expected
+     * @return SelectQuery
+     * @throws \Cake\Http\Exception\InternalErrorException
+     */
+    public function findByLocationNameSearch(SelectQuery $query, array $options)
+    {
+        if (!array_key_exists('name', $options)) {
+            throw new InternalErrorException('\'name\' must be specified');
+        }
+
+        return $query->where([
+            'Events.location_id IN' => $this->getLocationIdsQuery(['name LIKE' => '%' . $options['name'] . '%']),
+        ]);
+    }
+
+    /**
+     * Returns a subquery for the IDs of the locations that meet the provided conditions
+     *
+     * @param array $conditions Conditions on the locations table
+     * @return SelectQuery
+     */
+    private function getLocationIdsQuery(array $conditions): SelectQuery
+    {
+        return $this->AssociatedLocations
+            ->find()
+            ->select(['AssociatedLocations.id'])
+            ->where($conditions);
+    }
+
+    /**
      * Takes a location name slug and returns the full name of a location
      *
-     * Pulls this full location name from an arbitrarily chosen event. Note that there may be different location names
-     * that share the same slug, due to variations in capitalization and punctuation. This method will choose one
-     * arbitrarily to return.
+     * Note that there may be different location names that share the same slug, due to variations in capitalization
+     * and punctuation. This method will choose one arbitrarily to return.
      *
      * @param string $locationSlug Location name slug
      * @return string
      */
     public function getFullLocationName(string $locationSlug)
     {
-        /** @var Event $event */
-        $event = $this->find()
-            ->select(['location'])
-            ->where(['location_slug' => $locationSlug])
+        /** @var \App\Model\Entity\Location|null $location */
+        $location = $this->AssociatedLocations
+            ->find()
+            ->select(['AssociatedLocations.name'])
+            ->where(['AssociatedLocations.slug' => $locationSlug])
             ->first();
 
-        return $event ? $event->location : '';
+        return $location ? $location->name : '';
     }
 
     /**
-     * Returns an alphabetically sorted list of the distinct, non-blank location names used across all events
+     * Limits a query to events whose title, description, or location name contains the search term
      *
-     * @return string[]
-     */
-    public function getUniqueLocationNames(): array
-    {
-        $locations = $this->find()
-            ->select(['location'])
-            ->distinct(['location'])
-            ->where(['location !=' => ''])
-            ->orderByAsc('location')
-            ->all()
-            ->extract('location')
-            ->toArray();
-
-        // Sort locations alphabetically, ignoring "The" at the beginning of names
-        usort($locations, function ($a, $b) {
-            return strcasecmp(
-                preg_replace('/^the /i', '', $a),
-                preg_replace('/^the /i', '', $b)
-            );
-        });
-
-        return $locations;
-    }
-
-    /**
-     * Renames every event at $targetLocation to $destinationLocation, regenerating location_slug to match
-     *
-     * @param string $targetLocation Location name to be replaced
-     * @param string $destinationLocation Location name to replace it with
-     * @return int Number of events updated
-     * @throws \Cake\Http\Exception\InternalErrorException
-     */
-    public function mergeLocations(string $targetLocation, string $destinationLocation): int
-    {
-        /** @var Event[] $events */
-        $events = $this->find()
-            ->where(['location' => $targetLocation])
-            ->all();
-
-        $count = 0;
-        foreach ($events as $event) {
-            $event->location = $destinationLocation;
-            $event->setLocationSlug();
-            if (!$this->save($event)) {
-                throw new InternalErrorException(
-                    'Error merging location "' . $targetLocation . '" into "' . $destinationLocation . '": ' .
-                    print_r($event->getErrors(), true)
-                );
-            }
-            $count++;
-        }
-
-        return $count;
-    }
-
-    /**
-     * A custom general finder for searching for events by an arbitrary string
-     *
-     * Takes a 'q' search term and modifies the query to return events with searchable fields or associated models
-     * containing that term, which could be in a title, description, or tag.
+     * "*" and "?" can be used as wildcards
      *
      * @param SelectQuery $query Query
-     * @param array $options Array of options, with 'q' expected
-     * @return SelectQuery
-     * @throws \Cake\Http\Exception\InternalErrorException
+     * @param mixed $searchTerm Search term
+     * @return bool Whether the query was modified
      */
-    public function findBySearchableFields(SelectQuery $query, array $options)
+    private function filterBySearchTerm(SelectQuery $query, mixed $searchTerm): bool
     {
-        if (!array_key_exists('q', $options)) {
-            throw new InternalErrorException('\'q\' search term not provided');
+        if (!is_string($searchTerm)) {
+            return false;
         }
 
-        $searchTerm = $options['q'];
+        $escaped = strtr($searchTerm, ['\\' => '\\\\', '%' => '\\%', '_' => '\\_', '*' => '%', '?' => '_']);
+        $pattern = "%$escaped%";
         $query->where([
             'OR' => [
-                function (QueryExpression $exp) use ($searchTerm) {
-                    return $exp->like('Events.title', "%$searchTerm%");
-                },
-                function (QueryExpression $exp) use ($searchTerm) {
-                    $exp->like('Events.location', "%$searchTerm%");
-                },
-                function (QueryExpression $exp) use ($searchTerm) {
-                    $exp->like('Events.description', "%$searchTerm%");
-                },
+                'Events.description LIKE' => $pattern,
+                'Events.location_id IN' => $this->getLocationIdsQuery(['name LIKE' => $pattern]),
+                'Events.title LIKE' => $pattern,
             ],
         ]);
 
-        return $query;
+        return true;
     }
 
     /**
@@ -868,7 +848,7 @@ class EventsTable extends Table
 
         // There are no more populated dates, return a simple query that won't return any events
         if (!$dates) {
-            return $query->where(['id' => -1]);
+            return $query->where(['Events.id' => -1]);
         }
 
         $query
@@ -877,8 +857,8 @@ class EventsTable extends Table
             ->find('filteredForWidget', filters: $filters)
             ->select([
                 'id',
+                'location_id',
                 'title',
-                'location',
                 'date',
                 'time_start',
             ])
@@ -886,6 +866,9 @@ class EventsTable extends Table
                 return $exp->in('date', $dates);
             })
             ->contain([
+                'AssociatedLocations' => function (SelectQuery $q) {
+                    return $q->select(['id', 'name']);
+                },
                 'Categories' => function (SelectQuery $q) {
                     return $q->select(['id', 'name', 'slug']);
                 },
@@ -946,9 +929,7 @@ class EventsTable extends Table
 
         $locationFilter = $filters['location'] ?? null;
         if ($locationFilter) {
-            $query->where(function (QueryExpression $exp) use ($locationFilter) {
-                return $exp->like('location', "%$locationFilter%");
-            });
+            $query->find('byLocationNameSearch', name: $locationFilter);
         }
 
         /* If there are included/excluded tags,
@@ -1012,7 +993,6 @@ class EventsTable extends Table
             ->select([
                 'id',
                 'title',
-                'location',
                 'date',
                 'time_start',
             ])

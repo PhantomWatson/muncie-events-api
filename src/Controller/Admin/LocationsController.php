@@ -189,17 +189,6 @@ class LocationsController extends AdminController
             }
         }
 
-        // Events store a copy of the location name and slug in narrower columns than the locations table's
-        $maxLength = $this->Events->getSchema()->getColumn('location')['length'];
-        $longest = max(mb_strlen($retained->name), mb_strlen(Event::getLocationSlug($retained->name)));
-        if ($longest > $maxLength) {
-            $this->Flash->error(
-                "Nothing was merged. Shorten the retained location's name to $maxLength characters or fewer."
-            );
-
-            return $this->redirect($redirectTo);
-        }
-
         try {
             $count = $locationsTable->mergeInto($retained, $merged);
         } catch (Exception $e) {

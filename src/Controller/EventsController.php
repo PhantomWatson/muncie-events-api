@@ -487,7 +487,7 @@ class EventsController extends AppController
 
         $defaultDate = 0; // Today
         $hasEndTime = (bool)$event->time_end;
-        $hasAddress = (bool)$event->address;
+        $hasAddress = (bool)$event->location_address;
         $hasCost = (bool)$event->cost;
         $hasAges = (bool)$event->age_restriction;
         $hasSource = (bool)$event->source;
@@ -545,11 +545,8 @@ class EventsController extends AppController
         $locationsTable = $this->fetchTable('Locations');
 
         if ($this->request->is('get')) {
-            $current = $event->location_id
-                ? $locationsTable->find()->where(['id' => $event->location_id])->first()
-                : null;
-            $locationName = $current->name ?? (string)$event->location;
-            $selectedLocationId = $current->id ?? null;
+            $locationName = $event->location_name;
+            $selectedLocationId = $event->associated_location?->id;
             $selectedNeighborhoodId = null;
         } else {
             $locationName = trim((string)$this->request->getData('location'));
@@ -605,7 +602,7 @@ class EventsController extends AppController
             throw new BadRequestException("Event with ID $eventId not found");
         }
 
-        $event = $this->Events->get($eventId, contain: ['Images', 'Tags', 'EventSeries']);
+        $event = $this->Events->get($eventId, contain: ['AssociatedLocations', 'Images', 'Tags', 'EventSeries']);
 
         // Check user permission
         if (!$this->userCanEdit($event)) {
@@ -649,7 +646,7 @@ class EventsController extends AppController
         $event->processTags($tagIds, $data['customTags']);
         $event->setImageJoinData($data['images']);
         if ($location) {
-            $event->setAssociatedLocation($location);
+            $event->setAssociatedLocation($location, (string)($data['address'] ?? ''));
         }
         $saved = $this->Events->save($event, ['associated' => ['Images', 'Tags', 'EventSeries']]);
         if ($saved) {
@@ -824,22 +821,8 @@ class EventsController extends AppController
      */
     public function locationsPast()
     {
-        $locations = $this->Events
-            ->find('published')
-            ->find('past')
-            ->select(['location', 'location_slug'])
-            ->distinct(['location', 'location_slug'])
-            ->enableHydration(false)
-            ->toArray();
+        $locations = $this->fetchTable('Locations')->getNamesAndSlugsWithEvents('past');
         $count = count($locations);
-
-        // Sort locations alphabetically, ignoring "The" at the beginning of names
-        usort($locations, function ($a, $b) {
-            return strcasecmp(
-                preg_replace('/^the /i', '', $a['location']),
-                preg_replace('/^the /i', '', $b['location'])
-            );
-        });
 
         $this->set([
             'count' => $count,
@@ -1012,7 +995,7 @@ class EventsController extends AppController
         if (!$eventExists) {
             throw new BadRequestException("Event with ID $eventId not found");
         }
-        $event = $this->Events->get($eventId);
+        $event = $this->Events->get($eventId, contain: ['AssociatedLocations']);
 
         $datesWithSameEventTitle = $this->Events
             ->find()
@@ -1031,6 +1014,7 @@ class EventsController extends AppController
             unset($copiedData['id']);
             unset($copiedData['created']);
             unset($copiedData['modified']);
+            $copiedData['location'] = $event->location_name;
 
             $dates = explode('; ', $this->request->getData('date'));
             if ($dates) {
@@ -1039,7 +1023,8 @@ class EventsController extends AppController
                 foreach ($dates as $date) {
                     $copiedData['date'] = new \Cake\I18n\Date($date);
                     $newEvent = $this->Events->newEntity($copiedData);
-                    $newEvent->setLocationSlug();
+                    $newEvent->location_id = $event->location_id;
+                    $newEvent->virtual_url = $event->virtual_url;
                     $newEvent->autoApprove($user);
                     $newEvent->autoPublish($user);
                     if (!$this->Events->save($newEvent)) {

@@ -5,9 +5,7 @@
  * @var Image $image
  */
 
-use App\Model\Entity\Event;
 use App\Model\Entity\Image;
-use App\View\AppView;
 use App\View\Helper\CalendarHelper;
 use App\View\Helper\IconHelper;
 use Cake\Routing\Router;
@@ -18,7 +16,7 @@ $url = Router::url([
     'id' => $event->id,
 ], true);
 $class = empty($event->images) ? '' : 'with_images';
-$isVirtual = $event->location == Event::VIRTUAL_LOCATION;
+$isVirtual = $event->location_medium === 'virtual';
 ?>
 
 <li class="<?= $class ?>">
@@ -46,16 +44,16 @@ $isVirtual = $event->location == Event::VIRTUAL_LOCATION;
         </span>
 
         <span class="where">
-            <?= $event->location ?: '&nbsp;' ?>
+            <?= $event->location_name ?: '&nbsp;' ?>
             <?php if (!$isVirtual): ?>
                 <?php if ($event->location_details): ?>
                     <span class="location_details" id="location_details_<?= $event->id ?>">
                         <?= $event->location_details ?>
                     </span>
                 <?php endif; ?>
-                <?php if ($event->address): ?>
+                <?php if ($event->location_address): ?>
                     <span class="address" id="address_<?= $event->id ?>">
-                        <?= $event->address ?>
+                        <?= $event->location_address ?>
                     </span>
                 <?php endif; ?>
             <?php endif; ?>
@@ -74,11 +72,9 @@ $isVirtual = $event->location == Event::VIRTUAL_LOCATION;
                             <tr class="cost">
                                 <th>URL:</th>
                                 <td>
-                                    <?=
-                                    $event->address
-                                        ? $this->Text->autoLinkUrls($event->address)
-                                        : 'URL not provided'
-                                    ?>
+                                    <?= $event->location_address
+                                        ? $this->Text->autoLinkUrls($event->location_address)
+                                        : 'URL not provided' ?>
                                 </td>
                             </tr>
                         <?php endif; ?>

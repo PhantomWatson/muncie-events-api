@@ -42,7 +42,7 @@ foreach ($eventsByDate as $date => $daysEvents) {
         if ($event->time_end) {
             echo ' - ' . $event->time_end->format('g:ia');
         }
-        echo " @ $event->location\n\n";
+        echo " @ $event->location_name\n\n";
     }
     echo "\n\n";
 }

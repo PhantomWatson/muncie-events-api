@@ -37,7 +37,7 @@ Events for <?= $now->format('l, F jS, Y') ?> brought to you by https://MuncieEve
         if ($event->time_end) {
             echo ' - ' . $event->time_end->format('g:ia');
         }
-        echo " @ $event->location\n\n";
+        echo " @ $event->location_name\n\n";
     }
 ?>
 

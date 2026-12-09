@@ -21,10 +21,10 @@
     <ul>
         <?php foreach ($locations as $location): ?>
             <li>
-                <?php echo $this->Html->link($location['location'], [
+                <?php echo $this->Html->link($location['name'], [
                     'controller' => 'Events',
                     'action' => 'location',
-                    'location' => $location['location_slug'],
+                    'location' => $location['slug'],
                     'direction' => 'past',
                 ]); ?>
             </li>

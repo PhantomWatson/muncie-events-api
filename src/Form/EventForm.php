@@ -65,14 +65,6 @@ class EventForm
         // Remove event series data, because it's saved separately
         unset($data['event_series']);
 
-        // The address field isn't submitted when an existing location is selected, but is needed for validation
-        if ($location) {
-            $data['location'] = $location->name;
-            if (!$location->isVirtual()) {
-                $data['address'] = (string)$location->address;
-            }
-        }
-
         /** @var Event $event */
         $event = $this->Events->newEntity($data);
         $event->autoApprove($user);
@@ -84,9 +76,10 @@ class EventForm
         $event->category = $this->Events->Categories->get($event->category_id);
         $event->user_id = $user['id'] ?? null;
         if ($location) {
-            $event->setAssociatedLocation($location);
-        } else {
-            $event->setLocationSlug();
+            $effectiveAddress = is_string($data['address'] ?? null)
+                ? $data['address']
+                : '';
+            $event->setAssociatedLocation($location, $effectiveAddress);
         }
         if ($event->user_id) {
             $usersTable = TableRegistry::getTableLocator()->get('Users');
