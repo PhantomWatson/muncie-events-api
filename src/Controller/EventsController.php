@@ -591,6 +591,12 @@ class EventsController extends AppController
         /** @var \App\Model\Entity\Neighborhood $neighborhood */
         foreach ($neighborhoods as $neighborhood) {
             $aliases = array_map(fn ($alias) => $alias->name, $neighborhood->neighborhood_aliases);
+
+            // Remove any aliases that are contained in the neighborhood name, ignoring case
+            // so e.g. "Anthony" isn't shown as an alias of "Anthony-Northside"
+            $aliases = array_filter($aliases, fn ($alias) => stripos($neighborhood->name, $alias) === false);
+            $aliases = array_unique($aliases);
+
             $options[$neighborhood->id] = $aliases
                 ? sprintf('%s (%s)', $neighborhood->name, implode(', ', $aliases))
                 : $neighborhood->name;
