@@ -5359,6 +5359,13 @@ i.icon-general-events:before {
   font-weight: bold;
   font-size: 120%;
 }
+.event_form .form-group:last-child {
+  margin-bottom: 0;
+}
+label[for="is-virtual"] {
+  font-weight: normal;
+  font-size: 100%;
+}
 #delete-btn-row {
   padding: 0.5em;
 }

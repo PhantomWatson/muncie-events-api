@@ -177,26 +177,6 @@ $col2Class = 'col-lg-9';
     <fieldset>
         <legend>What</legend>
         <div class="row form-group">
-            <label class="<?= $col1Class ?>" for="event-medium">
-                Type
-            </label>
-            <div class="<?= $col2Class ?>">
-                <?= $this->Form->control('location_medium', [
-                    'label' => false,
-                    'id' => 'event-medium',
-                    'div' => ['class' => 'col-lg-12'],
-                    'legend' => false,
-                    'options' => [
-                        'physical' => 'Regular event',
-                        'virtual' => 'Virtual event',
-                    ],
-                    'type' => 'radio',
-                    'separator' => '<br />',
-                ]) ?>
-            </div>
-        </div>
-
-        <div class="row form-group">
             <label class="<?= $col1Class ?>" for="EventTitle">
                 Title
             </label>
@@ -337,6 +317,18 @@ $col2Class = 'col-lg-9';
 
     <fieldset>
         <legend>Where</legend>
+        <div class="row form-group">
+            <div class="<?= $col1Class ?> pseudo-label">
+                Virtual?
+            </div>
+            <div class="<?= $col2Class ?>">
+                <?= $this->Form->control('is_virtual', [
+                    'id' => 'is-virtual',
+                    'label' => 'This is a virtual event',
+                    'type' => 'checkbox',
+                ]) ?>
+            </div>
+        </div>
         <div class="row form-group" id="location-row">
             <div class="<?= $col1Class ?>">
                 <label for="location">

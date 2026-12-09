@@ -61,8 +61,7 @@ function setupEventForm() {
     });
 
     const handleChangeEventType = function () {
-        const virtualButton = document.querySelector('input[name="location_medium"][value="virtual"]');
-        const isVirtual = virtualButton.checked;
+        const isVirtual = document.getElementById('is-virtual').checked;
         const locationNameField = document.getElementById('location');
         const addressHeader = document.querySelector('#eventform_address > label');
         const addressField = document.getElementById('EventAddress');
@@ -91,10 +90,7 @@ function setupEventForm() {
         locationDetailsField.parentElement.style.display = 'block';
         locationRow.style.display = 'flex';
     };
-    const options = document.querySelectorAll('input[name="location_medium"]');
-    for (let x = 0; x < options.length; x++) {
-        options[x].addEventListener('click', handleChangeEventType)
-    }
+    document.getElementById('is-virtual').addEventListener('change', handleChangeEventType);
     handleChangeEventType();
     setupDescriptionField();
 }

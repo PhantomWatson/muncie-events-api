@@ -72,14 +72,12 @@ class EventLocationFields {
         this.neighborhoodSelect.addEventListener('change', () => {
             this.newNeighborhoodId = this.neighborhoodSelect.value;
         });
-        document.querySelectorAll('input[name="location_medium"]').forEach((radio) => {
-            radio.addEventListener('change', () => {
-                // A URL isn't an address and vice versa
-                this.addressInput.value = '';
-                this.reset();
-                this.setAddressMaxLength();
-                this.neighborhoodRow.hidden = this.isVirtual();
-            });
+        document.getElementById('is-virtual').addEventListener('change', () => {
+            // A URL isn't an address and vice versa
+            this.addressInput.value = '';
+            this.reset();
+            this.setAddressMaxLength();
+            this.neighborhoodRow.hidden = this.isVirtual();
         });
     }
 
@@ -139,7 +137,7 @@ class EventLocationFields {
         }
 
         if (name.toLowerCase() === 'virtual event') {
-            document.querySelector('input[name="location_medium"][value="virtual"]').click();
+            document.getElementById('is-virtual').click();
 
             return;
         }
@@ -262,6 +260,6 @@ class EventLocationFields {
     }
 
     isVirtual() {
-        return document.querySelector('input[name="location_medium"][value="virtual"]').checked;
+        return document.getElementById('is-virtual').checked;
     }
 }
