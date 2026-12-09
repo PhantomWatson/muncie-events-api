@@ -12,6 +12,7 @@ use Cake\Http\Exception\InternalErrorException;
 use Cake\I18n\Time;
 use Cake\ORM\TableRegistry;
 use Cake\Utility\Hash;
+use DateTime;
 use Exception;
 
 /**
@@ -161,18 +162,24 @@ class EventForm
             }
         }
 
-        try {
-            if (is_array($time)) {
-                $time = $time['hour'] . ':' . $time['minute'] . $time['meridian'];
-            }
-
-            return new Time($time, Event::TIMEZONE);
-        } catch (Exception $e) {
-            throw new BadRequestException(sprintf(
-                'Invalid time: %s. Please provide this value in a format such as 2:30pm, 02:30 PM, 14:30, etc.',
-                $time
-            ));
+        if (is_array($time)) {
+            $time = $time['hour'] . ':' . $time['minute'] . $time['meridian'];
         }
+
+        // Time's constructor only accepts 24-hour times, so 12-hour times are parsed with DateTime first
+        if (is_string($time)) {
+            foreach (['g:i a', 'g:ia', 'G:i', 'G:i:s'] as $format) {
+                $parsed = DateTime::createFromFormat("!$format", trim($time));
+                if ($parsed && !DateTime::getLastErrors()) {
+                    return new Time($parsed->format('H:i:s'));
+                }
+            }
+        }
+
+        throw new BadRequestException(sprintf(
+            'Invalid time: %s. Please provide this value in a format such as 2:30pm, 02:30 PM, 14:30, etc.',
+            is_scalar($time) ? $time : gettype($time)
+        ));
     }
 
     /**
