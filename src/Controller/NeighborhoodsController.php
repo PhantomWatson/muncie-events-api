@@ -3,8 +3,10 @@
 namespace App\Controller;
 
 use App\Application;
+use App\Model\Entity\Location;
 use App\Model\Entity\Neighborhood;
 use Cake\Http\Response;
+use Cake\Routing\Router;
 
 class NeighborhoodsController extends AppController
 {
@@ -52,6 +54,29 @@ class NeighborhoodsController extends AppController
         $oppositeDirection = Application::oppositeDirection($direction);
         $oppositeDirectionQuery = (clone $baseQuery)->find($oppositeDirection);
 
+        $locations = $this->fetchTable('Locations')
+            ->find()
+            ->select(['name', 'slug'])
+            ->where(['neighborhood_id' => $neighborhood->id])
+            ->distinct(['name', 'slug'])
+            ->orderByAsc('name')
+            ->toArray();
+        usort($locations, function (Location $a, Location $b) {
+            return strcasecmp(
+                preg_replace('/^the /i', '', $a->name),
+                preg_replace('/^the /i', '', $b->name)
+            );
+        });
+        $locationOptions = array_map(fn (Location $location) => [
+            'name' => $location->name,
+            'path' => Router::url([
+                'prefix' => false,
+                'controller' => 'Events',
+                'action' => 'location',
+                $location->slug,
+            ]),
+        ], $locations);
+
         $this->set([
             'count' => $mainQuery->count(),
             'countOppositeDirection' => $oppositeDirectionQuery->count(),
@@ -65,6 +90,7 @@ class NeighborhoodsController extends AppController
             'oppositeDirection' => $oppositeDirection,
             'pageTitle' => $neighborhood->name,
             'neighborhood' => $neighborhood,
+            'locations' => $locationOptions,
         ]);
     }
 }

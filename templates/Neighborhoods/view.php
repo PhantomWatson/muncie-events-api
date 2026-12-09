@@ -7,6 +7,7 @@
  * @var string $direction
  * @var string $oppositeDirection
  * @var \Cake\Datasource\Paging\PaginatedResultSet<int, \App\Model\Entity\Event> $events
+ * @var array{name: string, path: string} $locations
  */
 
 use Cake\Utility\Text;
@@ -54,6 +55,20 @@ use Cake\Utility\Text;
                 </li>
             <?php endif; ?>
 
+            <?php if (count($locations) > 0) : ?>
+                <li>
+                    <label for="neighborhood-locations">Locations in this neighborhood:</label>
+                    <select id="neighborhood-locations">
+                        <option></option>
+                        <?php foreach ($locations as $location) : ?>
+                            <option value="<?= $location['path'] ?>">
+                                <?= $location['name'] ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </li>
+            <?php endif; ?>
+
             <?php if ($neighborhood->url) : ?>
                 <li>
                     For more information about this neighborhood, visit
@@ -72,3 +87,12 @@ use Cake\Utility\Text;
         No events found.
     </p>
 <?php endif; ?>
+
+<?php $this->Html->scriptBlock(
+    "document.getElementById('neighborhood-locations').addEventListener('change', (event) => {
+        if (event.target.value) {
+            window.location.href = event.target.value;
+        }
+    });",
+    ['block' => true]
+); ?>
