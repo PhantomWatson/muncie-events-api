@@ -6659,6 +6659,9 @@ table.feeds tbody td:last-child {
 .admin-locations .name-or-address:first-child button {
   border-bottom: 1px solid #ccc;
 }
+#neighborhood-locations {
+  max-width: 100%;
+}
 #sidebar {
   float: right;
   padding-right: 10px;
