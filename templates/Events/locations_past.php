@@ -1,6 +1,6 @@
 <?php
 /**
- * @var array $locations
+ * @var list<array{name: string, slug: string}> $locations
  * @var int $count
  * @var string $pageTitle
  * @var \App\View\AppView $this
