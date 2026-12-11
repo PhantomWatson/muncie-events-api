@@ -40,8 +40,8 @@
                             ? $this->Text->autoLinkUrls($event->location_address)
                             : 'URL not provided' ?>
                     <?php else: ?>
-                        <?= $event->location_details ? '<br />' . $event->location_details : null ?>
-                        <?= $event->location_address ? '<br />' . $event->location_address : null ?>
+                        <?= $event->location_details ? '<br />' . h($event->location_details) : null ?>
+                        <?= $event->location_address ? '<br />' . h($event->location_address) : null ?>
                     <?php endif; ?>
                 </td>
             </tr>

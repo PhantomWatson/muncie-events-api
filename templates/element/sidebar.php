@@ -156,7 +156,7 @@ $categories = $this->Nav->getCategories();
                         <?php endif; ?>
                         <?php foreach ($locations as $location) : ?>
                             <option value="<?= $location['url'] ?>">
-                                <?= $location['name'] ?>
+                                <?= h($location['name']) ?>
                             </option>
                         <?php endforeach; ?>
                     <?php endif; ?>

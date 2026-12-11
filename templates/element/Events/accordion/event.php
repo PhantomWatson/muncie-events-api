@@ -43,16 +43,16 @@ $class = empty($event->images) ? '' : 'with_images';
         </span>
 
         <span class="where">
-            <?= $event->location_name ?: '&nbsp;' ?>
+            <?= h($event->location_name) ?: '&nbsp;' ?>
             <?php if (!$event->is_virtual): ?>
                 <?php if ($event->location_details): ?>
                     <span class="location_details" id="location_details_<?= $event->id ?>">
-                        <?= $event->location_details ?>
+                        <?= h($event->location_details) ?>
                     </span>
                 <?php endif; ?>
                 <?php if ($event->location_address): ?>
                     <span class="address" id="address_<?= $event->id ?>">
-                        <?= $event->location_address ?>
+                        <?= h($event->location_address) ?>
                     </span>
                 <?php endif; ?>
             <?php endif; ?>

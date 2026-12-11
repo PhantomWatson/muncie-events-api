@@ -31,9 +31,9 @@ $eventUrl = Router::url([
             <tr>
                 <th>Where</th>
                 <td>
-                    <?= $event->location_name ?>
-                    <?= $event->location_details ? '<br />' . $event->location_details : '' ?>
-                    <?= $event->location_address ? '<br />' . $event->location_address : '' ?>
+                    <?= h($event->location_name) ?>
+                    <?= $event->location_details ? '<br />' . h($event->location_details) : '' ?>
+                    <?= $event->location_address ? '<br />' . h($event->location_address) : '' ?>
                 </td>
             </tr>
             <?php if ($event->cost): ?>

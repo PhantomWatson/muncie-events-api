@@ -67,7 +67,7 @@ use Cake\Utility\Text;
                             <optgroup label="With upcoming events">
                                 <?php foreach ($locations['withUpcoming'] as $location) : ?>
                                     <option value="<?= $location['path'] ?>">
-                                        <?= $location['name'] ?>
+                                        <?= h($location['name']) ?>
                                     </option>
                                 <?php endforeach; ?>
                             </optgroup>
@@ -76,7 +76,7 @@ use Cake\Utility\Text;
                             <optgroup label="With no upcoming events">
                                 <?php foreach ($locations['withNoUpcoming'] as $location) : ?>
                                     <option value="<?= $location['path'] ?>">
-                                        <?= $location['name'] ?>
+                                        <?= h($location['name']) ?>
                                     </option>
                                 <?php endforeach; ?>
                             </optgroup>

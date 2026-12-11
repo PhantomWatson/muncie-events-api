@@ -61,7 +61,7 @@ $tomorrow = (new FrozenTime('tomorrow', $timezone))->format('Y-m-d');
                         <div class="when_where">
                             <?= date('g:ia', strtotime($event->time_start)) ?>
                             @
-                            <?= $event->location_name ?: '&nbsp;' ?>
+                            <?= h($event->location_name) ?: '&nbsp;' ?>
                         </div>
                     </a>
                     <?php if ($event->images): ?>

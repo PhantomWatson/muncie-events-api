@@ -55,7 +55,7 @@ $now = new FrozenTime('now', $timezone);
                 - <?= $event->time_end->format('g:ia') ?>
             <?php endif; ?>
             @
-            <?= $event->location_name ?>
+            <?= h($event->location_name) ?>
         </p>
     <?php endforeach; ?>
 </div>
