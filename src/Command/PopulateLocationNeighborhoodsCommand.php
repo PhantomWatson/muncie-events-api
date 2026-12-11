@@ -64,6 +64,11 @@ class PopulateLocationNeighborhoodsCommand extends Command
         /** @var array<string, string> $skippedNeighborhoods Neighborhood names, keyed by normalized name */
         $skippedNeighborhoods = [];
         foreach ($locationsToProcess as $location) {
+            // Virtual events have no physical address, so skip them without counting them toward the limit
+            if ($location->isVirtual()) {
+                continue;
+            }
+
             $count++;
             if (isset($limit) && $count > $limit) {
                 $io->out("Limit of $limit reached.");
