@@ -139,6 +139,7 @@ class LocationsController extends AdminController
                     'Locations.name',
                     'Neighborhoods.name',
                     'latest_event_date',
+                    'event_count',
                 ],
             ]),
             'neighborhoods' => $locationsTable->Neighborhoods

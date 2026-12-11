@@ -11,6 +11,7 @@ $columns = [
     'Neighborhoods.name' => 'Neighborhood',
     'Locations.autosuggest' => 'Autosuggest',
     'latest_event_date' => 'Latest event',
+    'event_count' => 'Events',
 ];
 $sortedColumn = $this->Paginator->param('sort');
 $sortDirection = $this->Paginator->param('direction') === 'desc' ? 'descending' : 'ascending';
@@ -79,9 +80,6 @@ if ($filter !== '') {
                 <th scope="col">
                     <span class="sr-only">Delete</span>
                 </th>
-                <th scope="col">
-                    <span class="sr-only">View</span>
-                </th>
             </tr>
         </thead>
         <tbody>
@@ -142,6 +140,18 @@ if ($filter !== '') {
                         <?= h($location->latest_event_date?->format('M j, Y')) ?>
                     </td>
                     <td>
+                        <?= $this->Html->link(
+                            number_format($location->event_count),
+                            [
+                                'prefix' => false,
+                                'controller' => 'Events',
+                                'action' => 'location',
+                                $location->slug,
+                            ],
+                            ['title' => 'View events at this location']
+                        ) ?>
+                    </td>
+                    <td>
                         <button
                             aria-label="Delete location <?= h($location->name) ?>"
                             class="btn btn-outline-danger btn-sm js-delete"
@@ -151,18 +161,6 @@ if ($filter !== '') {
                         >
                             Delete
                         </button>
-                    </td>
-                    <td>
-                        <?= $this->Html->link(
-                            '📅️',
-                            [
-                                'prefix' => false,
-                                'controller' => 'Events',
-                                'action' => 'location',
-                                $location->slug,
-                            ],
-                            ['title' => 'View events at this location']
-                        ) ?>
                     </td>
                 </tr>
             <?php endforeach; ?>
