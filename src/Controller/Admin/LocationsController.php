@@ -97,7 +97,9 @@ class LocationsController extends AdminController
     public function index(): void
     {
         $locationsTable = $this->fetchTable('Locations');
-        $query = $locationsTable->find();
+        $query = $locationsTable
+            ->find()
+            ->find('notVirtual');
         $latestEventDate = $this->Events
             ->find()
             ->select(['latest' => $query->func()->max('Events.date')])
