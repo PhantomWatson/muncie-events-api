@@ -6656,6 +6656,9 @@ table.feeds tbody td:last-child {
   margin-bottom: 0;
   padding-left: 2em;
 }
+.admin-locations .name-or-address:first-child button {
+  border-bottom: 1px solid #ccc;
+}
 #sidebar {
   float: right;
   padding-right: 10px;

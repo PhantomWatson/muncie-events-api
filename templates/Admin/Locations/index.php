@@ -62,7 +62,7 @@ if ($filter !== '') {
     <input name="retain_id" type="hidden">
 <?= $this->Form->end() ?>
 
-<div class="table-responsive">
+<div class="table-responsive admin-locations">
     <table class="table">
         <thead>
             <tr>
@@ -100,7 +100,7 @@ if ($filter !== '') {
                     </td>
                     <td>
                         <?php foreach (['name' => 'Name', 'address' => 'Address'] as $field => $label) : ?>
-                            <div data-field="<?= $field ?>" data-label="<?= $label ?>">
+                            <div data-field="<?= $field ?>" data-label="<?= $label ?>" class="name-or-address">
                                 <button
                                     aria-label="Edit <?= strtolower($label) ?>: <?= h($location->$field ?? 'none') ?>"
                                     class="btn btn-link p-0 text-left"
