@@ -332,14 +332,14 @@ class LocationsTable extends Table
     {
         return $query
             ->find('notVirtual')
-            ->select(['name'])
-            ->distinct(['name'])
-            ->where(['autosuggest' => true])
-            ->orderByAsc('name');
+            ->select(['Locations.name'])
+            ->distinct(['Locations.name'])
+            ->where(['Locations.autosuggest' => true])
+            ->orderByAsc('Locations.name');
     }
 
     public function findNotVirtual(SelectQuery $query): SelectQuery
     {
-        return $query->where(['name !=' => Event::VIRTUAL_LOCATION]);
+        return $query->where(['Locations.name !=' => Event::VIRTUAL_LOCATION]);
     }
 }
