@@ -560,11 +560,7 @@ class EventsController extends AppController
                 : $locationsTable->findAllByName($locationName),
             'locationName' => $locationName,
             'locationNames' => $locationsTable
-                ->find()
-                ->select(['name'])
-                ->distinct(['name'])
-                ->where(['autosuggest' => true, 'name !=' => Event::VIRTUAL_LOCATION])
-                ->orderByAsc('name')
+                ->find('autosuggestions')
                 ->all()
                 ->extract('name')
                 ->toList(),

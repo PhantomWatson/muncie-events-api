@@ -327,4 +327,19 @@ class LocationsTable extends Table
                 return $q->find('upcoming');
             });
     }
+
+    public function findAutosuggestions(SelectQuery $query): SelectQuery
+    {
+        return $query
+            ->find('notVirtual')
+            ->select(['name'])
+            ->distinct(['name'])
+            ->where(['autosuggest' => true])
+            ->orderByAsc('name');
+    }
+
+    public function findNotVirtual(SelectQuery $query): SelectQuery
+    {
+        return $query->where(['name !=' => Event::VIRTUAL_LOCATION]);
+    }
 }
