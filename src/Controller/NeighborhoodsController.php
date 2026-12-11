@@ -94,13 +94,14 @@ class NeighborhoodsController extends AppController
         });
 
         // Use the list of location with upcoming events as a filter to get just the remaining locations
+        $conditions = ['neighborhood_id' => $neighborhoodId];
+        if ($locationsWithUpcoming) {
+            $conditions['slug NOT IN'] = array_map(fn (Location $location) => $location->slug, $locationsWithUpcoming);
+        }
         $locationsWithNoUpcoming = $this->fetchTable('Locations')
             ->find()
             ->select(['name', 'slug'])
-            ->where([
-                'neighborhood_id' => $neighborhoodId,
-                'slug NOT IN' => array_map(fn (Location $location) => $location->slug, $locationsWithUpcoming)
-            ])
+            ->where($conditions)
             ->distinct(['name', 'slug'])
             ->orderByAsc('name')
             ->toArray();
