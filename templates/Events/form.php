@@ -27,6 +27,8 @@
  * @var string $pageTitle
  */
 
+use Cake\Routing\Router;
+
 $dateValue = $action == 'add'
     ? $this->request->getData('date')
     : ($event->date ? $event->date->format('Y-m-d') : '');
@@ -52,7 +54,7 @@ $this->Html->css('/flatpickr/flatpickr.min.css', ['block' => true]);
 
 $jsonFlags = JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG;
 $locationFieldOptions = [
-    'lookupUrl' => $this->Url->build(['controller' => 'Locations', 'action' => 'lookup', 'prefix' => false]),
+    'lookupUrl' => Router::url(['prefix' => false, 'controller' => 'Locations', 'action' => 'lookup']),
     'matches' => array_map(
         fn ($location) => $location->extract(['address', 'id', 'name', 'neighborhood_id']),
         $locationMatches
@@ -60,11 +62,7 @@ $locationFieldOptions = [
     // Whether the form is being shown again after a submission, in which case its values should be kept
     'isResubmission' => !$this->request->is('get'),
     'names' => $locationNames,
-    'neighborhoodLookupUrl' => $this->Url->build([
-        'controller' => 'Locations',
-        'action' => 'neighborhood',
-        'prefix' => false,
-    ]),
+    'neighborhoodLookupUrl' => Router::url(['prefix' => false, 'controller' => 'Locations', 'action' => 'neighborhood']),
     'selectedId' => $selectedLocationId,
 ];
 
