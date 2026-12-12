@@ -25,6 +25,7 @@ class NeighborhoodsController extends AdminController
             ->contain([
                 'Locations' => ['sort' => ['Locations.name' => 'ASC']],
                 'NeighborhoodAliases' => ['sort' => ['NeighborhoodAliases.name' => 'ASC']],
+                'NeighborhoodWebsites' => ['sort' => ['NeighborhoodWebsites.id' => 'ASC']],
             ])
             ->orderBy(['Neighborhoods.name' => 'ASC'])
             ->all()
@@ -81,23 +82,49 @@ class NeighborhoodsController extends AdminController
     }
 
     /**
-     * Updates a neighborhood's URL
+     * Adds a website to a neighborhood
      *
      * @param string $neighborhoodId Neighborhood ID
      * @return \Cake\Http\Response|null
      */
-    public function edit(string $neighborhoodId): ?Response
+    public function addWebsite(string $neighborhoodId): ?Response
     {
-        $this->request->allowMethod(['patch', 'post', 'put']);
+        $this->request->allowMethod('post');
 
-        $neighborhoodsTable = $this->fetchTable('Neighborhoods');
-        $neighborhood = $neighborhoodsTable->get($neighborhoodId);
-        $neighborhoodsTable->patchEntity($neighborhood, ['url' => trim((string)$this->request->getData('url'))]);
-        if ($neighborhoodsTable->save($neighborhood)) {
-            $this->Flash->success("Neighborhood \"$neighborhood->name\" updated.");
+        $neighborhood = $this->fetchTable('Neighborhoods')->get($neighborhoodId);
+        $websitesTable = $this->fetchTable('NeighborhoodWebsites');
+        $website = $websitesTable->newEntity([
+            'name' => $this->request->getData('name'),
+            'neighborhood_id' => $neighborhood->id,
+            'url' => $this->request->getData('url'),
+        ]);
+        if ($websitesTable->save($website)) {
+            $this->Flash->success("Website added to \"$neighborhood->name\".");
         } else {
-            $this->flashSaveErrors('The neighborhood could not be updated.', $neighborhood);
+            $this->flashSaveErrors('The website could not be added.', $website);
         }
+
+        return $this->redirect(['action' => 'index']);
+    }
+
+    /**
+     * Deletes a neighborhood website
+     *
+     * @param string $neighborhoodId Neighborhood ID
+     * @param string $websiteId Neighborhood website ID
+     * @return \Cake\Http\Response|null
+     */
+    public function deleteWebsite(string $neighborhoodId, string $websiteId): ?Response
+    {
+        $this->request->allowMethod(['delete', 'post']);
+
+        $websitesTable = $this->fetchTable('NeighborhoodWebsites');
+        $website = $websitesTable
+            ->find()
+            ->where(['id' => $websiteId, 'neighborhood_id' => $neighborhoodId])
+            ->firstOrFail();
+        $websitesTable->deleteOrFail($website);
+        $this->Flash->success('Website deleted.');
 
         return $this->redirect(['action' => 'index']);
     }

@@ -12,6 +12,7 @@ use Cake\Validation\Validator;
  *
  * @property \App\Model\Table\LocationsTable&\Cake\ORM\Association\HasMany $Locations
  * @property \App\Model\Table\NeighborhoodAliasesTable&\Cake\ORM\Association\HasMany $NeighborhoodAliases
+ * @property \App\Model\Table\NeighborhoodWebsitesTable&\Cake\ORM\Association\HasMany $NeighborhoodWebsites
  */
 class NeighborhoodsTable extends Table
 {
@@ -39,6 +40,11 @@ class NeighborhoodsTable extends Table
             'dependent' => true,
             'foreignKey' => 'neighborhood_id',
         ]);
+        $this->hasMany('NeighborhoodWebsites', [
+            'cascadeCallbacks' => true,
+            'dependent' => true,
+            'foreignKey' => 'neighborhood_id',
+        ]);
     }
 
     /**
@@ -54,12 +60,6 @@ class NeighborhoodsTable extends Table
             ->maxLength('name', 255, 'Neighborhood names cannot be longer than 255 characters.')
             ->requirePresence('name', 'create')
             ->notEmptyString('name', 'Neighborhood name cannot be blank.');
-
-        $validator
-            ->scalar('url')
-            ->maxLength('url', 255, 'Neighborhood URLs cannot be longer than 255 characters.')
-            ->url('url', 'Neighborhood URLs must be valid URLs.')
-            ->allowEmptyString('url');
 
         return $validator;
     }

@@ -85,10 +85,21 @@ use Cake\Utility\Text;
                 </li>
             <?php endif; ?>
 
-            <?php if ($neighborhood->url) : ?>
+            <?php if ($neighborhood->neighborhood_websites) : ?>
                 <li>
                     For more information about this neighborhood, visit
-                    <a href="<?= $neighborhood->url ?>"><?= $neighborhood->url ?></a>.
+                    <?php if (count($neighborhood->neighborhood_websites) > 1) : ?>
+                        these websites:
+                        <ul>
+                            <?php foreach ($neighborhood->neighborhood_websites as $website) : ?>
+                                <li>
+                                    <a href="<?= h($website->url) ?>"><?= h($website->label) ?></a>
+                                </li>
+                            <?php endforeach; ?>
+                        </ul>
+                    <?php else : ?>
+                        <a href="<?= $neighborhood->neighborhood_websites[0]->url ?>"><?= $neighborhood->neighborhood_websites[0]->label ?></a>.
+                    <?php endif; ?>
                 </li>
             <?php endif; ?>
         </ul>

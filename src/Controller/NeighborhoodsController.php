@@ -30,7 +30,10 @@ class NeighborhoodsController extends AppController
         /** @var Neighborhood $neighborhood */
         $neighborhood = $this->fetchTable('Neighborhoods')
             ->find()
-            ->contain(['NeighborhoodAliases'])
+            ->contain([
+                'NeighborhoodAliases',
+                'NeighborhoodWebsites' => ['sort' => ['NeighborhoodWebsites.id' => 'ASC']],
+            ])
             ->where(['slug' => $slug])
             ->firstOrFail();
 

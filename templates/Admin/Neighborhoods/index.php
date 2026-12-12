@@ -43,20 +43,28 @@
 
         <div class="row">
             <div class="col-5">
-                <?= $this->Form->create($neighborhood, [
+                <?= $this->Form->create(null, [
                     'class' => 'form-inline align-items-start mb-2',
-                    'url' => ['action' => 'edit', $neighborhood->id],
+                    'url' => ['action' => 'addWebsite', $neighborhood->id],
                 ]) ?>
                 <div class="mr-2">
-                    <?= $this->Form->url('url', [
-                        'aria-label' => "Website of $neighborhood->name",
+                    <?= $this->Form->text('name', [
+                        'aria-label' => "Name of new website of $neighborhood->name (optional)",
                         'autocomplete' => 'off',
-                        'id' => "neighborhood-url-$neighborhood->id",
+                        'id' => "neighborhood-website-name-$neighborhood->id",
+                        'maxlength' => 255,
+                        'placeholder' => 'Website name (optional)',
+                    ]) ?>
+                    <?= $this->Form->url('url', [
+                        'aria-label' => "URL of new website of $neighborhood->name",
+                        'autocomplete' => 'off',
+                        'id' => "neighborhood-website-url-$neighborhood->id",
                         'maxlength' => 255,
                         'placeholder' => 'Website URL',
+                        'required' => true,
                     ]) ?>
                 </div>
-                <?= $this->Form->button('Save', ['class' => 'btn btn-primary']) ?>
+                <?= $this->Form->button('Add', ['class' => 'btn btn-primary']) ?>
                 <?= $this->Form->end() ?>
             </div>
 
@@ -113,6 +121,34 @@
                                     'confirm' => sprintf(
                                         'Delete the location "%s" from %s?',
                                         $location->name,
+                                        $neighborhood->name,
+                                    ),
+                                ]
+                            ) ?>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+            </table>
+        <?php endif; ?>
+
+        <?php if ($neighborhood->neighborhood_websites) : ?>
+            <h3>Websites</h3>
+            <table class="table">
+                <?php foreach ($neighborhood->neighborhood_websites as $website) : ?>
+                    <tr>
+                        <td>
+                            <a href="<?= h($website->url) ?>"><?= h($website->label) ?></a>
+                        </td>
+                        <td>
+                            <?= $this->Form->postLink(
+                                'Delete',
+                                ['action' => 'deleteWebsite', $neighborhood->id, $website->id],
+                                [
+                                    'aria-label' => "Delete website $website->label",
+                                    'class' => 'btn btn-outline-danger',
+                                    'confirm' => sprintf(
+                                        'Delete the website "%s" from %s?',
+                                        $website->label,
                                         $neighborhood->name,
                                     ),
                                 ]
