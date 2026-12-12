@@ -2,6 +2,7 @@
 namespace App\Controller\Admin;
 
 use App\Model\Entity\Location;
+use App\Model\Entity\Neighborhood;
 use Cake\Datasource\EntityInterface;
 use Cake\Http\Response;
 use Cake\Utility\Hash;
@@ -20,20 +21,54 @@ class NeighborhoodsController extends AdminController
      */
     public function index(): void
     {
-        $neighborhoods = $this->fetchTable('Neighborhoods')
-            ->find()
-            ->contain([
-                'Locations' => ['sort' => ['Locations.name' => 'ASC']],
-                'NeighborhoodAliases' => ['sort' => ['NeighborhoodAliases.name' => 'ASC']],
-                'NeighborhoodWebsites' => ['sort' => ['NeighborhoodWebsites.id' => 'ASC']],
+        $query = $this
+            ->fetchTable('Neighborhoods')
+            ->find();
+        $neighborhoods = $query
+            ->select([
+                'Neighborhoods.id',
+                'Neighborhoods.name',
+                'locations_count' => $this
+                    ->fetchTable('Locations')
+                    ->find()
+                    ->select(['total' => $query->func()->count('*')])
+                    ->where(['Locations.neighborhood_id' => $query->identifier('Neighborhoods.id')]),
+                'websites_count' => $this
+                    ->fetchTable('NeighborhoodWebsites')
+                    ->find()
+                    ->select(['total' => $query->func()->count('*')])
+                    ->where(['NeighborhoodWebsites.neighborhood_id' => $query->identifier('Neighborhoods.id')])
             ])
-            ->orderBy(['Neighborhoods.name' => 'ASC'])
+            ->contain(['NeighborhoodAliases'])
+            ->orderByAsc('Neighborhoods.name')
             ->all()
             ->toList();
 
         $this->set([
             'neighborhoods' => $neighborhoods,
             'pageTitle' => 'Neighborhoods',
+        ]);
+    }
+
+    public function view(int $neighborhoodId): void
+    {
+        $query = $this
+            ->fetchTable('Neighborhoods')
+            ->find();
+
+        /** @var Neighborhood $neighborhood */
+        $neighborhood = $query
+            ->where(['Neighborhoods.id' => $neighborhoodId])
+            ->contain([
+                'Locations' => ['sort' => ['Locations.name' => 'ASC']],
+                'NeighborhoodAliases' => ['sort' => ['NeighborhoodAliases.name' => 'ASC']],
+                'NeighborhoodWebsites' => ['sort' => ['NeighborhoodWebsites.id' => 'ASC']],
+            ])
+            ->firstOrFail();
+
+        $this->set([
+            'neighborhood' => $neighborhood,
+            'pageTitle' => $neighborhood->name . ' Neighborhood',
         ]);
     }
 
