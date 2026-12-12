@@ -34,6 +34,7 @@
         <thead>
             <tr>
                 <th>Neighborhood</th>
+                <th>Events</th>
                 <th>Locations</th>
                 <th>Websites</th>
             </tr>
@@ -62,6 +63,9 @@
                                 ) ?>
                             </small>
                         <?php endif; ?>
+                    </td>
+                    <td>
+                        <?= $neighborhood->events_count ?: '' ?>
                     </td>
                     <td>
                         <?= $neighborhood->locations_count ?: '' ?>

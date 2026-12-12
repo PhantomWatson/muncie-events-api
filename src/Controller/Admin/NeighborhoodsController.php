@@ -28,6 +28,17 @@ class NeighborhoodsController extends AdminController
             ->select([
                 'Neighborhoods.id',
                 'Neighborhoods.name',
+                'events_count' => $this
+                    ->fetchTable('Events')
+                    ->find()
+                    ->select(['total' => $query->func()->count('*')])
+                    ->where([
+                        'Events.location_id IN' => $this
+                            ->fetchTable('Locations')
+                            ->find()
+                            ->select(['Locations.id'])
+                            ->where(['Locations.neighborhood_id' => $query->identifier('Neighborhoods.id')]),
+                    ]),
                 'locations_count' => $this
                     ->fetchTable('Locations')
                     ->find()
