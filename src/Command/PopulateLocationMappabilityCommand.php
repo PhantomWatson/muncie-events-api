@@ -59,10 +59,11 @@ class PopulateLocationMappabilityCommand extends Command
         $locationsTable = $this->fetchTable('Locations');
 
         // Take care of all virtual and blank-address locations first
-        $locationsTable->updateAll(
+        $updatedCount = $locationsTable->updateAll(
             ['is_mappable' => false],
             ['Locations.name' => Event::VIRTUAL_LOCATION]
         );
+        $io->out('Updated ' . $updatedCount . ' virtual locations');
         $locationsTable->updateAll(
             ['is_mappable' => false],
             [
@@ -72,6 +73,7 @@ class PopulateLocationMappabilityCommand extends Command
                 ],
             ]
         );
+        $io->out('Updated ' . $updatedCount . ' locations with blank addresses');
 
         // Now handle non-virtual locations with non-blank addresses
         $query = $locationsTable
