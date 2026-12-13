@@ -3,14 +3,21 @@ namespace App\Model\Table;
 
 use App\Model\Entity\Event;
 use App\Model\Entity\Location;
+use App\Util\GoogleMaps;
+use ArrayObject;
+use Cake\Core\Configure;
+use Cake\Datasource\EntityInterface;
+use Cake\Event\EventInterface;
 use Cake\Http\Exception\BadRequestException;
 use Cake\I18n\DateTime;
+use Cake\Log\Log;
 use Cake\ORM\Query\SelectQuery;
 use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
 use Cake\ORM\TableRegistry;
 use Cake\Utility\Hash;
 use Cake\Validation\Validator;
+use Exception;
 
 /**
  * Locations Model
@@ -100,6 +107,51 @@ class LocationsTable extends Table
         ]);
 
         return $rules;
+    }
+
+    /**
+     * Rechecks whether Google Maps recognizes a location's address after the location is created or its address changes
+     *
+     * @param \Cake\Event\EventInterface $event Event
+     * @param \Cake\Datasource\EntityInterface|Location $entity Saved location
+     * @param \ArrayObject $options Save options
+     * @return void
+     */
+    public function afterSave(EventInterface $event, EntityInterface $entity, ArrayObject $options): void
+    {
+        $addressChanged = $entity->isNew()
+            || ($entity->isDirty('address') && $entity->getOriginal('address') !== $entity->address);
+        if ($addressChanged) {
+            $this->updateIsMappable($entity);
+        }
+    }
+
+    /**
+     * Sets and saves whether Google Maps recognizes a location's address
+     *
+     * The value is left as NULL if the location has no address, if no API key is configured, or if the check fails.
+     * A failed check never saves FALSE, and never blocks the location from being saved.
+     *
+     * @param \App\Model\Entity\Location $location Location that was just saved
+     * @return void
+     */
+    private function updateIsMappable(Location $location): void
+    {
+        $isMappable = null;
+        $address = trim((string)$location->address);
+        if ($address !== '' && !$location->isVirtual() && Configure::read('googleMapsApiKey')) {
+            try {
+                $isMappable = GoogleMaps::isAddressMappable($address);
+            } catch (Exception $e) {
+                Log::warning("Could not check whether Google Maps recognizes location $location->id's address. "
+                    . $e->getMessage());
+            }
+        }
+
+        // Bypasses save() so that this doesn't change the location's "modified" date or trigger another check
+        $this->updateAll(['is_mappable' => $isMappable], ['id' => $location->id]);
+        $location->set('is_mappable', $isMappable);
+        $location->setDirty('is_mappable', false);
     }
 
     /**
