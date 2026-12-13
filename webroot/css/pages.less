@@ -758,15 +758,6 @@ table.feeds {
     }
 }
 
-.location-details-card {
-    margin-bottom: 2em;
-
-    ul {
-        margin-bottom: 0;
-        padding-left: 2em;
-    }
-}
-
 .admin-locations {
     .name-or-address:first-child {
         button {
@@ -777,4 +768,29 @@ table.feeds {
 
 #neighborhood-locations {
     max-width: 100%;
+}
+
+.location-details-card {
+    margin-bottom: 2em;
+}
+
+.neighborhood-aliases {
+    margin-bottom: 0.5em;
+}
+
+.location-details-table {
+    td,
+    th {
+        border: none;
+        padding: .25rem;
+        text-align: center;
+
+        &:first-child {
+            width: 50%;
+        }
+    }
+
+    thead th {
+        border: none;
+    }
 }

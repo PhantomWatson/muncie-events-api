@@ -6649,18 +6649,30 @@ table.feeds tbody td:last-child {
 .admin-neighborhoods form > div {
   padding: 0;
 }
-.location-details-card {
-  margin-bottom: 2em;
-}
-.location-details-card ul {
-  margin-bottom: 0;
-  padding-left: 2em;
-}
 .admin-locations .name-or-address:first-child button {
   border-bottom: 1px solid #ccc;
 }
 #neighborhood-locations {
   max-width: 100%;
+}
+.location-details-card {
+  margin-bottom: 2em;
+}
+.neighborhood-aliases {
+  margin-bottom: 0.5em;
+}
+.location-details-table td,
+.location-details-table th {
+  border: none;
+  padding: 0.25rem;
+  text-align: center;
+}
+.location-details-table td:first-child,
+.location-details-table th:first-child {
+  width: 50%;
+}
+.location-details-table thead th {
+  border: none;
 }
 #sidebar {
   float: right;
