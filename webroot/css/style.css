@@ -735,6 +735,15 @@ nav.navbar {
   display: inline-block;
   margin-right: 1em;
 }
+.admin_actions .count {
+  color: #ee0000;
+  display: inline-block;
+  font-size: 80%;
+  font-weight: bold;
+  margin-left: 5px;
+  max-width: 20px;
+  overflow: visible;
+}
 @font-face {
   font-family: 'MuncieEventsIcons';
   src: url('/font/me-icons/muncie_events_icons.ttf');
@@ -6783,15 +6792,6 @@ table.feeds tbody td:last-child {
 #sidebar .alert a {
   color: red;
   font-weight: bold;
-}
-#sidebar .admin_actions .count {
-  color: #ee0000;
-  display: inline-block;
-  font-size: 80%;
-  font-weight: bold;
-  margin-left: 5px;
-  max-width: 20px;
-  overflow: visible;
 }
 #past-locations-link-parent {
   margin-top: 0.5em;
