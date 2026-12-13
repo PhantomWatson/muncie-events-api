@@ -6,6 +6,7 @@
  * unit tests in this file.
  */
 
+use Cake\Core\Configure;
 use Cake\TestSuite\ConnectionHelper;
 use Cake\TestSuite\TestEmailTransport;
 
@@ -21,3 +22,6 @@ $_SERVER['PHP_SELF'] = '/';
 ConnectionHelper::addTestAliases();
 
 TestEmailTransport::replaceAllTransports();
+
+// Keep tests from sending requests to Google. Tests of Google Maps features set a key and mock the responses.
+Configure::write('googleMapsApiKey', null);
