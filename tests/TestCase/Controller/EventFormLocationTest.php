@@ -240,6 +240,31 @@ class EventFormLocationTest extends ApplicationTest
     }
 
     /**
+     * Tests that a new address's location gets the submitted neighborhood, which may be none, not the existing one's
+     *
+     * @return void
+     * @throws \PHPUnit\Exception
+     */
+    public function testNewAddressUsesSubmittedNeighborhood()
+    {
+        $locationsTable = TableRegistry::getTableLocator()->get('Locations');
+        $existing = $locationsTable->get(LocationsFixture::LOCATION_WITH_NEIGHBORHOOD);
+        foreach (['', (string)NeighborhoodsFixture::NEIGHBORHOOD_ID] as $i => $neighborhoodId) {
+            $this->addEvent([
+                'address' => $i . ' Unique Street',
+                'location' => $existing->name,
+                'location_id' => 'new',
+                'neighborhood_id' => $neighborhoodId,
+            ]);
+            $this->assertRedirect();
+
+            $newLocation = $locationsTable->get($this->getNewestEvent()->location_id);
+            $this->assertNotEquals($existing->id, $newLocation->id);
+            $this->assertEquals($neighborhoodId === '' ? null : (int)$neighborhoodId, $newLocation->neighborhood_id);
+        }
+    }
+
+    /**
      * Tests that a new address can't duplicate the blank address of a location with the same name
      *
      * @return void
