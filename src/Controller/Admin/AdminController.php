@@ -20,4 +20,11 @@ class AdminController extends AppController
 
         return null;
     }
+
+    public function beforeRender(\Cake\Event\EventInterface $event): ?Response
+    {
+        $this->set(['hideSidebar' => true]);
+
+        return parent::beforeRender($event);
+    }
 }

@@ -18,45 +18,7 @@ $categories = $this->Nav->getCategories();
     <?php if ($authUser && $authUser['role'] == 'admin') : ?>
         <div>
             <h2>Admin</h2>
-            <ul class="admin_actions">
-                <li>
-                    <?= $this->Html->link('Approve Events', [
-                        'plugin' => false,
-                        'prefix' => 'Admin',
-                        'controller' => 'Events',
-                        'action' => 'moderate',
-                    ]) ?>
-                    <?php if ($unapprovedCount) : ?>
-                        <span class="count">
-                            <?= $unapprovedCount ?>
-                        </span>
-                    <?php endif; ?>
-                </li>
-                <li>
-                    <?= $this->Html->link('Manage Neighborhoods', [
-                        'action' => 'index',
-                        'controller' => 'Neighborhoods',
-                        'plugin' => false,
-                        'prefix' => 'Admin',
-                    ]) ?>
-                </li>
-                <li>
-                    <?= $this->Html->link('Manage Tags', [
-                        'plugin' => false,
-                        'prefix' => 'Admin',
-                        'controller' => 'Tags',
-                        'action' => 'manage',
-                    ]) ?>
-                </li>
-                <li>
-                    <?= $this->Html->link('Manage Locations', [
-                        'plugin' => false,
-                        'prefix' => 'Admin',
-                        'controller' => 'Locations',
-                        'action' => 'index',
-                    ]) ?>
-                </li>
-            </ul>
+            <?= $this->element('Admin/links') ?>
         </div>
     <?php endif; ?>
 

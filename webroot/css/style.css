@@ -719,6 +719,22 @@ body.layout_default {
 nav.navbar {
   background-color: #C85028;
 }
+#admin-header {
+  background-color: #fff;
+  border: 1px solid #000;
+  margin-bottom: 1em;
+  padding: 1em;
+}
+#admin-header ul {
+  display: inline-block;
+  list-style-type: none;
+  margin: 0 0 0 1em;
+  padding: 0;
+}
+#admin-header li {
+  display: inline-block;
+  margin-right: 1em;
+}
 @font-face {
   font-family: 'MuncieEventsIcons';
   src: url('/font/me-icons/muncie_events_icons.ttf');

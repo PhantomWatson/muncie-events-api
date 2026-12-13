@@ -70,6 +70,13 @@ $isFrontPage = $request->getParam('controller') == 'Events' && $request->getPara
         </div>
     <?php endif; ?>
 
+    <?php if ($this->request->getParam('prefix') === 'Admin') : ?>
+        <div id="admin-header">
+            <strong>Admin:</strong>
+            <?= $this->element('Admin/links') ?>
+        </div>
+    <?php endif; ?>
+
     <div class="row">
         <noscript id="noscript" class="alert alert-warning">
             <div>
