@@ -15,6 +15,7 @@ use Cake\ORM\Entity;
  * @property bool $autosuggest
  * @property \Cake\I18n\DateTime|null $created
  * @property \Cake\I18n\DateTime|null $modified
+ * @property string|null $google_maps_url Virtual property
  *
  * @property \App\Model\Entity\Neighborhood|null $neighborhood
  * @property int|null $event_count Only set when selected by a query
@@ -53,5 +54,24 @@ class Location extends Entity
     {
         $this->slug = Event::getLocationSlug($name);
         return $name;
+    }
+
+    /**
+     * Returns a Google Maps URL for this location, or NULL if the location is not mappable
+     *
+     * @return string|null
+     */
+    protected function _getGoogleMapsUrl(): ?string
+    {
+        if ($this->is_mappable === false || $this->isVirtual() || !$this->address) {
+            return null;
+        }
+
+        $address = $this->address;
+        if (!str_contains($address, 'Muncie')) {
+            $address .= ', Muncie, IN, USA';
+        }
+
+        return 'https://www.google.com/maps/search/?api=1&query=' . urlencode($address);
     }
 }

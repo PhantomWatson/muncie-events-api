@@ -20,6 +20,13 @@ if ($widget) {
 }
 ?>
 <div class="actions">
+    <?php if ($event->associated_location->is_mappable) : ?>
+        <a href="<?= $event->associated_location->google_maps_url ?>" class="btn btn-secondary">
+            <i class="fas fa-map-marker-alt"></i>
+            Google Maps
+        </a>
+    <?php endif; ?>
+
     <div class="dropdown">
         <button class="btn btn-secondary dropdown-toggle btn-sm" type="button" id="dropdownMenuButton"
                 data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"
