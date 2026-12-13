@@ -62,6 +62,9 @@ if ($filter !== '') {
                 <option value="<?= h($name) ?>"<?= $name === $filter ? ' selected' : '' ?>><?= h($name) ?></option>
             <?php endforeach; ?>
         </select>
+        <small class="text-muted">
+            Only merge locations that are at the same address
+        </small>
         <noscript>
             <button class="btn btn-primary" type="submit">
                 Filter
