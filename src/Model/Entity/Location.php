@@ -10,6 +10,7 @@ use Cake\ORM\Entity;
  * @property string $name
  * @property string $slug
  * @property string|null $address
+ * @property bool|null $is_mappable Whether Google Maps recognizes the address, or NULL if unchecked or blank
  * @property int|null $neighborhood_id
  * @property bool $autosuggest
  * @property \Cake\I18n\DateTime|null $created

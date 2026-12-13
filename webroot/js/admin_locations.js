@@ -188,6 +188,9 @@ class AdminLocations {
                 ? (location[field] === null ? null : control.selectedOptions[0].text)
                 : location[field];
             this.updateButton(cell, button, location[field], text);
+            if (field === 'address') {
+                this.updateMappable(row, location.is_mappable);
+            }
             if (field === 'address' || field === 'name') {
                 row.querySelector('.js-merge').dataset[field] = location[field] ?? '';
                 this.updateSelection();
@@ -327,6 +330,27 @@ class AdminLocations {
             placeholder.textContent = `Add ${label}`;
             button.replaceChildren(placeholder);
         }
+    }
+
+    /**
+     * Shows whether Google Maps recognizes a location's address, or nothing if that isn't known
+     *
+     * @param {HTMLTableRowElement} row
+     * @param {boolean|null} isMappable
+     */
+    updateMappable(row, isMappable) {
+        const cell = row.querySelector('.js-mappable');
+        if (isMappable === null) {
+            icon.textContent = '❔';
+            icon.setAttribute('title', 'Unknown if this address is mappable');
+            cell.replaceChildren(icon);
+            return;
+        }
+
+        const icon = document.createElement('span');
+        icon.textContent = isMappable ? '✅' : '❌';
+        icon.setAttribute('title', isMappable ? 'Is mappable' : 'Is not mappable');
+        cell.replaceChildren(icon);
     }
 
     createStatusIcon(isSuccess) {

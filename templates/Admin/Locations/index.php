@@ -9,6 +9,7 @@
 $columns = [
     'Locations.name' => 'Location',
     'Neighborhoods.name' => 'Neighborhood',
+    'Locations.is_mappable' => 'Google Maps',
     'Locations.autosuggest' => 'Suggest',
     'latest_event_date' => 'Latest event',
     'event_count' => 'Events',
@@ -125,6 +126,17 @@ if ($filter !== '') {
                                 ? h($location->neighborhood->name)
                                 : '<em>Add neighborhood</em>' ?>
                         </button>
+                    </td>
+                    <td class="js-mappable">
+                        <?php if ($location->is_mappable == null) : ?>
+                            <span title="Unknown if this address is mappable">
+                                ❔
+                            </span>
+                        <?php else : ?>
+                            <span title="<?= $location->is_mappable ? 'Is mappable' : 'Is not mappable' ?>">
+                                <?= $location->is_mappable ? '✅' : '❌' ?>
+                            </span>
+                        <?php endif; ?>
                     </td>
                     <td data-field="autosuggest">
                         <button
