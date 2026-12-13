@@ -150,7 +150,7 @@ class NeighborhoodsController extends AdminController
             $this->flashSaveErrors('The website could not be added.', $website);
         }
 
-        return $this->redirect(['action' => 'index']);
+        return $this->redirect($this->referer(['action' => 'index']));
     }
 
     /**
