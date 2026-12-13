@@ -43,7 +43,7 @@ use Cake\Routing\Router;
             'action' => 'api',
         ]
     ) ?>
-    for more information about  building an application with direct access to the Muncie Events database.
+    for more information about building an application with direct access to the Muncie Events database.
 </p>
 
 <hr />
