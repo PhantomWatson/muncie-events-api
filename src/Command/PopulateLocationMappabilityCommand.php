@@ -1,6 +1,7 @@
 <?php
 namespace App\Command;
 
+use App\Model\Entity\Event;
 use App\Model\Entity\Location;
 use App\Util\GoogleMaps;
 use Cake\Command\Command;
@@ -56,9 +57,30 @@ class PopulateLocationMappabilityCommand extends Command
     public function execute(Arguments $args, ConsoleIo $io): ?int
     {
         $locationsTable = $this->fetchTable('Locations');
+
+        // Take care of all virtual and blank-address locations first
+        $locationsTable->updateAll(
+            ['is_mappable' => false],
+            ['Locations.name' => Event::VIRTUAL_LOCATION]
+        );
+        $locationsTable->updateAll(
+            ['is_mappable' => false],
+            [
+                'OR' => [
+                    ['Locations.address IS' => null],
+                    ['Locations.address' => ''],
+                ],
+            ]
+        );
+
+        // Now handle non-virtual locations with non-blank addresses
         $query = $locationsTable
             ->find('notVirtual')
-            ->where(['Locations.is_mappable IS' => null])
+            ->where([
+                'Locations.is_mappable IS' => null,
+                'Locations.address IS NOT' => null,
+                'Locations.address !=' => '',
+            ])
             ->orderByAsc('Locations.id');
         $limit = $args->getOption('limit');
         if ($limit !== null) {
