@@ -20,6 +20,11 @@ use Cake\Validation\Validator;
 class LocationsTable extends Table
 {
     /**
+     * The location_id submitted by the event form to create a new location with the submitted name and address
+     */
+    public const NEW_ADDRESS = 'new';
+
+    /**
      * Initialize method
      *
      * @param array $config The configuration for the Table.
@@ -175,8 +180,8 @@ class LocationsTable extends Table
      *
      * All virtual events share the "Virtual Event" location that has no address, since each event stores its own URL
      *
-     * If the only location with the submitted name is missing an address or neighborhood, the submitted values are set
-     * on the returned entity, but not saved. The caller should save it after saving the event.
+     * If the only location with the submitted name is missing a neighborhood, the submitted one is set on the returned
+     * entity, but not saved. The caller should save it after saving the event.
      *
      * @param array $data Event form data
      * @return array{0: \App\Model\Entity\Location, 1: bool}|null The location and whether it was just created, or null
@@ -185,6 +190,7 @@ class LocationsTable extends Table
      */
     public function resolveForEventForm(array $data): ?array
     {
+        $isNewAddress = ($data['location_id'] ?? null) === self::NEW_ADDRESS;
         $getString = fn (string $key): string => is_string($data[$key] ?? null) ? trim($data[$key]) : '';
         $name = $getString('location');
         $address = $getString('address');
@@ -195,10 +201,12 @@ class LocationsTable extends Table
         $isVirtual = strcasecmp($name, Event::VIRTUAL_LOCATION) === 0;
         if (!$isVirtual) {
             $matches = $this->findAllByName($name);
-            if ($matches) {
+            if ($matches && $isNewAddress) {
+                $this->assertAddressIsUnique($matches, $address);
+            } elseif ($matches) {
                 $match = $this->chooseMatch($matches, (int)$getString('location_id'), $address);
                 if (count($matches) === 1) {
-                    $this->fillBlankFields($match, $address, $getString('neighborhood_id'));
+                    $this->fillBlankNeighborhood($match, $getString('neighborhood_id'));
                 }
 
                 return [$match, false];
@@ -238,6 +246,27 @@ class LocationsTable extends Table
     }
 
     /**
+     * Throws an exception if an address (even a blank one) is already used by one of the provided locations
+     *
+     * @param \App\Model\Entity\Location[] $matches Locations with the submitted name
+     * @param string $address Submitted address
+     * @return void
+     * @throws \Cake\Http\Exception\BadRequestException
+     */
+    private function assertAddressIsUnique(array $matches, string $address): void
+    {
+        foreach ($matches as $match) {
+            if (mb_strtolower(trim((string)$match->address)) === mb_strtolower($address)) {
+                throw new BadRequestException(sprintf(
+                    'There is already a location named "%s" with %s. Please select it from the address menu.',
+                    $match->name,
+                    $address === '' ? 'no address' : "the address \"$address\""
+                ));
+            }
+        }
+    }
+
+    /**
      * Picks which of several same-named locations an event form submission refers to
      *
      * @param \App\Model\Entity\Location[] $matches Locations with the submitted name
@@ -269,20 +298,19 @@ class LocationsTable extends Table
     }
 
     /**
-     * Sets a location's address and neighborhood, but only where it doesn't already have them
+     * Sets a location's neighborhood, but only if it doesn't already have one
+     *
+     * A location's address is never changed here, since a blank address is a valid address. Entering an address creates
+     * a new location instead.
      *
      * @param \App\Model\Entity\Location $location Existing location
-     * @param string $address Submitted address
      * @param string $neighborhoodId Submitted neighborhood ID
      * @return void
      * @throws \Cake\Http\Exception\BadRequestException
      */
-    private function fillBlankFields(Location $location, string $address, string $neighborhoodId): void
+    private function fillBlankNeighborhood(Location $location, string $neighborhoodId): void
     {
         $changes = [];
-        if (trim((string)$location->address) === '' && $address !== '') {
-            $changes['address'] = $address;
-        }
         if (!$location->neighborhood_id && $neighborhoodId !== '') {
             $changes['neighborhood_id'] = $neighborhoodId;
         }

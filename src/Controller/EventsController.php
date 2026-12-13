@@ -9,6 +9,7 @@ use App\Model\Entity\Event;
 use App\Model\Entity\Location;
 use App\Model\Entity\User;
 use App\Model\Table\EventsTable;
+use App\Model\Table\LocationsTable;
 use App\Model\Table\TagsTable;
 use App\Model\Table\UsersTable;
 use Cake\Core\Configure;
@@ -550,7 +551,13 @@ class EventsController extends AppController
             $selectedNeighborhoodId = null;
         } else {
             $locationName = trim((string)$this->request->getData('location'));
-            $selectedLocationId = (int)$this->request->getData('location_id') ?: null;
+
+            // Ensure that the location ID is 'new', an int, or null
+            $selectedLocationId = $this->request->getData('location_id');
+            if ($selectedLocationId !== LocationsTable::NEW_ADDRESS) {
+                $selectedLocationId = (int)$selectedLocationId ?: null;
+            }
+
             $selectedNeighborhoodId = $this->request->getData('neighborhood_id');
         }
 

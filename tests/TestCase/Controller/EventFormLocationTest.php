@@ -192,16 +192,16 @@ class EventFormLocationTest extends ApplicationTest
     }
 
     /**
-     * Tests that a lone location's missing address and neighborhood are filled in by a submission
+     * Tests that a lone location's missing neighborhood is filled in by a submission, but its blank address isn't
      *
      * @return void
      * @throws \PHPUnit\Exception
      */
-    public function testBlankFieldsOfOnlyMatchAreFilledIn()
+    public function testBlankNeighborhoodOfOnlyMatchIsFilledIn()
     {
         $this->addEvent([
-            'address' => '3 Filled Street',
             'location' => LocationsFixture::NAME_WITHOUT_EVENTS,
+            'location_id' => (string)LocationsFixture::LOCATION_WITHOUT_EVENTS,
             'neighborhood_id' => (string)NeighborhoodsFixture::NEIGHBORHOOD_ID,
         ]);
         $this->assertRedirect();
@@ -209,9 +209,50 @@ class EventFormLocationTest extends ApplicationTest
         $location = TableRegistry::getTableLocator()
             ->get('Locations')
             ->get(LocationsFixture::LOCATION_WITHOUT_EVENTS);
-        $this->assertEquals('3 Filled Street', $location->address);
+        $this->assertNull($location->address);
         $this->assertSame(NeighborhoodsFixture::NEIGHBORHOOD_ID, $location->neighborhood_id);
-        $this->assertEquals('3 Filled Street', $this->getNewestEvent()->location_address);
+        $this->assertEquals(4, $this->countLocations());
+    }
+
+    /**
+     * Tests that entering an address for a name whose location has a blank address creates a new location
+     *
+     * @return void
+     * @throws \PHPUnit\Exception
+     */
+    public function testNewAddressLeavesBlankLocationUnaltered()
+    {
+        $this->addEvent([
+            'address' => '3 Filled Street',
+            'location' => LocationsFixture::NAME_WITHOUT_EVENTS,
+            'location_id' => 'new',
+        ]);
+        $this->assertRedirect();
+
+        $location = TableRegistry::getTableLocator()
+            ->get('Locations')
+            ->get(LocationsFixture::LOCATION_WITHOUT_EVENTS);
+        $this->assertNull($location->address);
+        $this->assertEquals(5, $this->countLocations());
+        $newest = $this->getNewestEvent();
+        $this->assertEquals('3 Filled Street', $newest->location_address);
+        $this->assertNotEquals(LocationsFixture::LOCATION_WITHOUT_EVENTS, $newest->location_id);
+    }
+
+    /**
+     * Tests that a new address can't duplicate the blank address of a location with the same name
+     *
+     * @return void
+     * @throws \PHPUnit\Exception
+     */
+    public function testNewAddressCannotDuplicateExistingAddress()
+    {
+        $this->addEvent([
+            'address' => '',
+            'location' => LocationsFixture::NAME_WITHOUT_EVENTS,
+            'location_id' => 'new',
+        ]);
+        $this->assertResponseOk();
         $this->assertEquals(4, $this->countLocations());
     }
 

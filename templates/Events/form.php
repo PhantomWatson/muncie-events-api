@@ -385,7 +385,11 @@ $col2Class = 'col-lg-9';
                 Address
             </label>
             <div class="<?= $col2Class ?>">
-                <?= $this->Form->control('address', [
+                <?php // Shown in place of the address field when the location name matches existing locations ?>
+                <select class="form-control" disabled hidden id="event-location-id" name="location_id"></select>
+                <?= $this->Form->control(
+                    'address',
+                    [
                         'class' => 'form-control',
                         'label' => false,
                         'id' => 'EventAddress',
@@ -393,9 +397,8 @@ $col2Class = 'col-lg-9';
                         'value' => $this->request->is('get')
                             ? $event->location_address
                             : (string)$this->request->getData('address'),
-                    ]) ?>
-                <?php // Shown in place of the address field when the location name matches existing locations ?>
-                <select class="form-control" disabled hidden id="event-location-id" name="location_id"></select>
+                    ]
+                ) ?>
             </div>
         </div>
 

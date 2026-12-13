@@ -4,6 +4,10 @@
  * When the location name matches existing locations, the user picks one by its address. Otherwise, the address and
  * neighborhood fields describe a new location, which is created when the form is submitted.
  */
+// The value of the address menu's option for entering an address that none of the existing locations have
+const NEW_ADDRESS_VALUE = 'new';
+const BLANK_ADDRESS_SELECT_LABEL = '(No specific address)'
+
 class EventLocationFields {
     /**
      * @param {Object} options
@@ -12,7 +16,8 @@ class EventLocationFields {
      * @param {Object[]} options.matches Locations matching the name that the form was loaded with
      * @param {string[]} options.names Location names to suggest
      * @param {string} options.neighborhoodLookupUrl URL that returns the neighborhood that an address is in
-     * @param {number|null} options.selectedId ID of the location that the form was loaded with
+     * @param {number|string|null} options.selectedId ID of the location that the form was loaded with, or the new
+     *     address option's value if the form was submitted with that selected
      */
     constructor({isResubmission, lookupUrl, matches, names, neighborhoodLookupUrl, selectedId}) {
         this.lookupUrl = lookupUrl;
@@ -25,6 +30,12 @@ class EventLocationFields {
         this.neighborhoodRow = document.getElementById('eventform_neighborhood');
         this.neighborhoodSelect = document.getElementById('event-neighborhood');
         this.status = document.getElementById('location-status');
+
+        // The existing locations that the address menu is choosing between
+        this.locations = [];
+
+        // Whether the menu has the new address option selected
+        this.isNewAddress = false;
 
         // The neighborhood chosen for a new location, remembered while an existing location is shown
         this.newNeighborhoodId = this.neighborhoodSelect.value;
@@ -65,9 +76,9 @@ class EventLocationFields {
 
     setupListeners() {
         this.addressSelect.addEventListener('change', () => {
-            // A lone location without a neighborhood leaves the menu enabled for the user to choose one
-            if (this.neighborhoodSelect.disabled) {
-                this.showSelectedNeighborhood();
+            this.updateSelection();
+            if (this.isNewAddress) {
+                this.addressInput.focus();
             }
         });
         this.nameInput.addEventListener('blur', () => this.lookUp());
@@ -81,6 +92,7 @@ class EventLocationFields {
         });
         this.addressInput.addEventListener('blur', () => this.lookUpNeighborhood());
         this.addressInput.addEventListener('input', () => {
+            this.validateNewAddress();
             clearTimeout(this.neighborhoodLookupTimer);
             this.neighborhoodLookupTimer = setTimeout(() => this.lookUpNeighborhood(), 3000);
         });
@@ -249,8 +261,12 @@ class EventLocationFields {
         this.resolvedName = null;
         this.loadingIndicator.hidden = true;
         this.status.textContent = '';
+        this.locations = [];
+        this.isNewAddress = false;
         this.addressInput.disabled = false;
         this.addressInput.hidden = false;
+        this.addressInput.removeAttribute('aria-label');
+        this.addressInput.setCustomValidity('');
         this.addressLabel.htmlFor = this.addressInput.id;
         this.addressSelect.disabled = true;
         this.addressSelect.hidden = true;
@@ -262,50 +278,83 @@ class EventLocationFields {
     /**
      * "Existing location" mode, in which the user chooses a location by its address
      *
-     * If the only matching location is missing an address or neighborhood, the user can provide it
+     * Every matching location is offered, including those without an address. The menu's last option lets the user
+     * enter an address that none of the locations have, which creates a new location. If the only matching location is
+     * missing a neighborhood, the user can provide it.
      *
      * @param {Object[]} locations
-     * @param {number|null} selectedId
+     * @param {number|string|null} selectedId
      */
     showExisting(locations, selectedId = null) {
-        const onlyLocation = locations.length === 1 ? locations[0] : null;
-        const hasAddresses = locations.some((location) => location.address?.trim());
-        const options = !hasAddresses ? [] : locations
+        // A location without an address is a valid choice, so every location is offered, blank ones first
+        const options = locations
             .map((location) => ({address: location.address?.trim() ?? '', location}))
 
             // Show blank address first (better than defaulting to a maybe-wrong address)
             .sort((a, b) => Number(a.address !== '') - Number(b.address !== ''))
 
             .map(({address, location}) => {
-                const option = new Option(address || '(No specific address)', location.id);
+                const option = new Option(address || BLANK_ADDRESS_SELECT_LABEL, location.id);
                 option.dataset.neighborhoodId = location.neighborhood_id ?? '';
                 option.selected = location.id === selectedId;
 
                 return option;
             });
+        const newAddressOption = new Option('Enter an address...', NEW_ADDRESS_VALUE);
+        newAddressOption.selected = selectedId === NEW_ADDRESS_VALUE;
 
-        if (options.length) {
-            this.addressSelect.replaceChildren(...options);
-            this.addressSelect.disabled = false;
-            this.addressSelect.hidden = false;
-            this.addressLabel.htmlFor = this.addressSelect.id;
-            this.addressInput.disabled = true;
-            this.addressInput.hidden = true;
-        } else if (!onlyLocation) {
-            // None of these locations have addresses, and there's no telling which one an entered address belongs to
-            this.addressInput.disabled = true;
-            this.addressInput.value = '';
-        }
+        this.locations = locations;
+        this.addressSelect.replaceChildren(...options, newAddressOption);
+        this.addressSelect.disabled = false;
+        this.addressSelect.hidden = false;
+        this.addressLabel.htmlFor = this.addressSelect.id;
+        this.updateSelection();
+    }
 
-        if (onlyLocation && !onlyLocation.neighborhood_id) {
+    /**
+     * Updates the address and neighborhood fields to match the option selected in the address menu
+     */
+    updateSelection() {
+        const wasNewAddress = this.isNewAddress;
+        const selected = this.addressSelect.selectedOptions[0];
+        this.isNewAddress = selected.value === NEW_ADDRESS_VALUE;
+        this.addressInput.disabled = !this.isNewAddress;
+        this.addressInput.hidden = !this.isNewAddress;
+        if (this.isNewAddress) {
+            this.addressInput.setAttribute('aria-label', 'New address');
+            this.neighborhoodSelect.disabled = false;
+            this.neighborhoodSelect.value = this.newNeighborhoodId;
+            this.validateNewAddress();
+
             return;
         }
-        this.neighborhoodSelect.disabled = true;
-        if (options.length) {
-            this.showSelectedNeighborhood();
-        } else {
-            this.neighborhoodSelect.value = locations[0].neighborhood_id ?? '';
+
+        this.addressInput.removeAttribute('aria-label');
+        this.addressInput.setCustomValidity('');
+
+        // A lone location without a neighborhood leaves the menu enabled for the user to choose one
+        const canChooseNeighborhood = this.locations.length === 1 && !this.locations[0].neighborhood_id;
+        this.neighborhoodSelect.disabled = !canChooseNeighborhood;
+        if (!canChooseNeighborhood || wasNewAddress) {
+            this.neighborhoodSelect.value = selected.dataset.neighborhoodId;
         }
+    }
+
+    /**
+     * Prevents the form from being submitted if the address entered for a new location is already used by a location
+     * with the same name, including if it's blank and one of them has no address
+     */
+    validateNewAddress() {
+        const address = this.addressInput.value.trim().toLowerCase();
+        const isDuplicate = this.isNewAddress
+            && this.locations.some((location) => (location.address ?? '').trim().toLowerCase() === address);
+        let message = '';
+        if (isDuplicate) {
+            message = address === ''
+                ? 'Enter an address or select "' + BLANK_ADDRESS_SELECT_LABEL + '".'
+                : 'A location with this name and address already exists. Please select it from the address options.';
+        }
+        this.addressInput.setCustomValidity(message);
     }
 
     /**
@@ -320,10 +369,6 @@ class EventLocationFields {
      */
     setAddressMaxLength() {
         this.addressInput.maxLength = this.isVirtual() ? 255 : 100;
-    }
-
-    showSelectedNeighborhood() {
-        this.neighborhoodSelect.value = this.addressSelect.selectedOptions[0].dataset.neighborhoodId;
     }
 
     isVirtual() {
