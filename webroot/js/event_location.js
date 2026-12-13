@@ -269,10 +269,15 @@ class EventLocationFields {
      */
     showExisting(locations, selectedId = null) {
         const onlyLocation = locations.length === 1 ? locations[0] : null;
-        const options = locations
-            .filter((location) => location.address?.trim())
-            .map((location) => {
-                const option = new Option(location.address, location.id);
+        const hasAddresses = locations.some((location) => location.address?.trim());
+        const options = !hasAddresses ? [] : locations
+            .map((location) => ({address: location.address?.trim() ?? '', location}))
+
+            // Show blank address first (better than defaulting to a maybe-wrong address)
+            .sort((a, b) => Number(a.address !== '') - Number(b.address !== ''))
+
+            .map(({address, location}) => {
+                const option = new Option(address || '(No specific address)', location.id);
                 option.dataset.neighborhoodId = location.neighborhood_id ?? '';
                 option.selected = location.id === selectedId;
 
