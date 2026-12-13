@@ -85,7 +85,7 @@ class LocationsController extends AdminController
         }
 
         return $this->jsonResponse([
-            'location' => $location->extract(['address', 'autosuggest', 'name', 'neighborhood_id']),
+            'location' => $location->extract(['address', 'autosuggest', 'is_mappable', 'name', 'neighborhood_id']),
         ]);
     }
 
@@ -136,6 +136,7 @@ class LocationsController extends AdminController
                 'order' => ['Locations.name' => 'asc'],
                 'sortableFields' => [
                     'Locations.autosuggest',
+                    'Locations.is_mappable',
                     'Locations.name',
                     'Neighborhoods.name',
                     'latest_event_date',
