@@ -422,4 +422,22 @@ class LocationsTable extends Table
     {
         return $query->where(['Locations.name !=' => Event::VIRTUAL_LOCATION]);
     }
+
+    /**
+     * Returns all non-virtual location names that appear multiple times in the database
+     *
+     * @return list<string>
+     */
+    public function getDuplicatedLocationNames(): array
+    {
+        return $this
+            ->find('notVirtual')
+            ->select(['Locations.name'])
+            ->groupBy(['Locations.name'])
+            ->having(['COUNT(*) >' => 1])
+            ->orderByAsc('Locations.name')
+            ->all()
+            ->extract('name')
+            ->toList();
+    }
 }

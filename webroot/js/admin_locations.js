@@ -6,6 +6,7 @@ class AdminLocations {
         // Checked merge checkboxes, in the order they were checked. The first one's location is retained.
         this.selected = [];
         this.setupMergeForm();
+        this.setupDuplicateNames();
 
         document.querySelectorAll('tr[data-url]').forEach((row) => {
             row.querySelectorAll('[data-field="name"], [data-field="address"]').forEach((cell) => {
@@ -21,6 +22,18 @@ class AdminLocations {
 
             const deleteButton = row.querySelector('.js-delete');
             deleteButton.addEventListener('click', () => this.deleteLocation(row, deleteButton));
+        });
+    }
+
+    /**
+     * Filters the list to a location name when one is chosen from the menu of duplicated names
+     */
+    setupDuplicateNames() {
+        const select = document.getElementById('duplicate-names');
+        select?.addEventListener('change', () => {
+            if (select.value !== '') {
+                select.form.submit();
+            }
         });
     }
 

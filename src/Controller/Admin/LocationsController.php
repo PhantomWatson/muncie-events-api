@@ -130,7 +130,11 @@ class LocationsController extends AdminController
             ]);
         }
 
+        // The shared "Virtual Event" location is expected to have duplicates, so it's left out
+        $duplicatedLocationNames = $locationsTable->getDuplicatedLocationNames();
+
         $this->set([
+            'duplicatedLocationNames' => $duplicatedLocationNames,
             'filter' => $filter,
             'locations' => $this->paginate($query, [
                 'order' => ['Locations.name' => 'asc'],

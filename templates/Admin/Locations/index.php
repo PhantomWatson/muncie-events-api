@@ -1,6 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
+ * @var string[] $duplicatedLocationNames
  * @var string $filter
  * @var \Cake\Datasource\Paging\PaginatedInterface<\App\Model\Entity\Location> $locations
  * @var array<int, string> $neighborhoods
@@ -48,6 +49,26 @@ if ($filter !== '') {
         <?= $this->Html->link('Clear filter', ['action' => 'index']) ?>
     <?php endif; ?>
 <?= $this->Form->end() ?>
+
+<?php if ($duplicatedLocationNames) : ?>
+    <?php // Choosing a name submits this form, which is a link to the filtered list. Without JS, the button is shown. ?>
+    <form action="<?= $this->Url->build(['action' => 'index']) ?>" class="form-inline mb-3" id="duplicate-names-form" method="get">
+        <label class="mr-2" for="duplicate-names">
+            Candidates for merging:
+        </label>
+        <select class="form-control mr-2" id="duplicate-names" name="filter">
+            <option value="">(Select a name)</option>
+            <?php foreach ($duplicatedLocationNames as $name) : ?>
+                <option value="<?= h($name) ?>"<?= $name === $filter ? ' selected' : '' ?>><?= h($name) ?></option>
+            <?php endforeach; ?>
+        </select>
+        <noscript>
+            <button class="btn btn-primary" type="submit">
+                Filter
+            </button>
+        </noscript>
+    </form>
+<?php endif; ?>
 
 <?php if ($filter !== '' && !count($locations)) : ?>
     <p role="status">
