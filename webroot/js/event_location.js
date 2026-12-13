@@ -88,7 +88,11 @@ class EventLocationFields {
             }
         });
         this.neighborhoodSelect.addEventListener('change', () => {
-            this.newNeighborhoodId = this.neighborhoodSelect.value;
+            // Mark this as a neighborhood selection for a new location if this is a new address
+            // or if there are no matching existing locations
+            if (this.isNewAddress || !this.locations.length) {
+                this.newNeighborhoodId = this.neighborhoodSelect.value;
+            }
         });
         this.addressInput.addEventListener('blur', () => this.lookUpNeighborhood());
         this.addressInput.addEventListener('input', () => {
