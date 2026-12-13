@@ -9,7 +9,7 @@
 $columns = [
     'Locations.name' => 'Location',
     'Neighborhoods.name' => 'Neighborhood',
-    'Locations.autosuggest' => 'Autosuggest',
+    'Locations.autosuggest' => 'Suggest',
     'latest_event_date' => 'Latest event',
     'event_count' => 'Events',
 ];
