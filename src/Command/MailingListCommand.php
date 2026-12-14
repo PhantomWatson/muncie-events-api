@@ -190,8 +190,6 @@ class MailingListCommand extends Command
      */
     public function sendDaily(MailingList $recipient, array $events): array
     {
-        $categoryIds = Hash::extract($events, '{n}.category.id');
-
         $this->io->out('Sending email to ' . $recipient->email . '...');
 
         // Eliminate any events that this user isn't interested in
@@ -201,12 +199,9 @@ class MailingListCommand extends Command
         if (empty($events)) {
             $this->MailingList->markDailyAsProcessed($recipient, MailingListLogTable::NO_APPLICABLE_EVENTS);
 
-            $selected = 'Selected: ' . implode(', ', Hash::extract($recipient->categories, '{n}.id'));
-            $available = 'Available: ' . implode(', ', $categoryIds);
-
             return [
                 true,
-                "No events to report, resulting from $recipient->email's settings ($selected; $available)",
+                "No events to report, resulting from $recipient->email's settings",
             ];
         }
 
