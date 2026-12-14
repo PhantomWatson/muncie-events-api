@@ -1,12 +1,16 @@
 var mailingList = {
     init: function () {
         this.toggleEventTypeOptions();
+        this.toggleNeighborhoodOptions();
         this.toggleBasicOptions();
         $('.frequency_options').change(function (event) {
             mailingList.toggleFrequencyOptions();
         });
         $('.category_options').change(function (event) {
             mailingList.toggleEventTypeOptions();
+        });
+        $('.neighborhood_options').change(function (event) {
+            mailingList.toggleNeighborhoodOptions();
         });
         $('.mailing-list-settings-option').change(function (event) {
             mailingList.toggleBasicOptions();
@@ -34,6 +38,15 @@ var mailingList = {
                     alert('Please select at least one event category.');
                 }
             }
+
+            const customNeighborhoods = document.getElementById('event-neighborhoods-custom');
+            if (customNeighborhoods.checked) {
+                const selectedNeighborhoods = document.querySelectorAll('#custom_neighborhood_options input[type=checkbox]:checked');
+                if (selectedNeighborhoods.length === 0) {
+                    event.preventDefault();
+                    alert('Please select at least one neighborhood.');
+                }
+            }
         });
     },
 
@@ -50,6 +63,14 @@ var mailingList = {
             $('#custom_event_type_options').slideDown(300);
         } else {
             $('#custom_event_type_options').slideUp(300);
+        }
+    },
+
+    toggleNeighborhoodOptions: function () {
+        if ($('#event-neighborhoods-custom').is(':checked')) {
+            $('#custom_neighborhood_options').slideDown(300);
+        } else {
+            $('#custom_neighborhood_options').slideUp(300);
         }
     },
 

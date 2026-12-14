@@ -3,10 +3,12 @@
  * @var \App\Model\Entity\MailingList $subscription
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\Category[]|\Cake\Collection\CollectionInterface $categories
+ * @var \App\Model\Entity\Neighborhood[]|\Cake\Collection\CollectionInterface $neighborhoods
  * @var array $authUser
  * @var array $days
  * @var string $pageTitle
  * @var string $categoriesError
+ * @var string $neighborhoodsError
  * @var string $frequencyError
  */
 
@@ -19,6 +21,8 @@ if ($preselectedCategoriesMode == 'all') {
     $formClasses[] = 'all-categories-preselected';
 }
 $preselectedCategories = Hash::extract($subscription->categories, '{n}.id');
+$preselectedNeighborhoods = Hash::extract($subscription->neighborhoods ?? [], '{n}.id');
+$preselectedNeighborhoodsMode = $preselectedNeighborhoods ? 'custom' : 'all';
 $daysSelected = [];
 foreach ($days as $code => $day) {
     if ($subscription->{"daily_$code"}) {
@@ -82,15 +86,15 @@ if ($frequencyValue != 'custom') {
                 [
                     [
                         'value' => 'weekly',
-                        'text' => 'Weekly (Thursday, next week\'s events)',
+                        'text' => 'Weekly (every Thursday)',
                     ],
                     [
                         'value' => 'daily',
-                        'text' => 'Daily (Every morning, today\'s events)',
+                        'text' => 'Daily',
                     ],
                     [
                         'value' => 'custom',
-                        'text' => 'Custom',
+                        'text' => 'Custom frequency',
                     ],
                 ],
                 [
@@ -154,8 +158,8 @@ if ($frequencyValue != 'custom') {
             <?= $this->Form->radio(
                 'event_categories',
                 [
-                    ['value' => 'all', 'text' => 'All Events'],
-                    ['value' => 'custom', 'text' => 'Custom'],
+                    ['value' => 'all', 'text' => 'All events'],
+                    ['value' => 'custom', 'text' => 'Specific categories'],
                 ],
                 [
                     'class' => 'category_options',
@@ -178,6 +182,45 @@ if ($frequencyValue != 'custom') {
                                 'label' => $this->Icon->category($category->name) . ' ' . $category->name,
                                 'hiddenField' => false,
                                 'checked' => in_array($category->id, $preselectedCategories),
+                            ]
+                        ) ?>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend>Neighborhoods</legend>
+            <?php
+            $formTemplate = ['inputContainer' => '{{content}}'];
+            $this->Form->setTemplates($formTemplate);
+            ?>
+            <?= $this->Form->radio(
+                'event_neighborhoods',
+                [
+                    ['value' => 'all', 'text' => 'All neighborhoods'],
+                    ['value' => 'custom', 'text' => 'Specific neighborhood(s)'],
+                ],
+                [
+                    'class' => 'neighborhood_options',
+                    'value' => $preselectedNeighborhoodsMode,
+                ]
+            ) ?>
+            <div id="custom_neighborhood_options">
+                <?php if (isset($neighborhoodsError)) : ?>
+                    <div class="error">
+                        <?= $neighborhoodsError ?>
+                    </div>
+                <?php endif; ?>
+                <?php foreach ($neighborhoods as $neighborhood) : ?>
+                    <div class="form-control mailing-options">
+                        <?= $this->Form->control(
+                            "selected_neighborhoods.$neighborhood->id",
+                            [
+                                'type' => 'checkbox',
+                                'label' => $neighborhood->name,
+                                'hiddenField' => false,
+                                'checked' => in_array($neighborhood->id, $preselectedNeighborhoods),
                             ]
                         ) ?>
                     </div>

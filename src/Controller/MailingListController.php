@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Model\Entity\MailingList;
 use App\Model\Table\CategoriesTable;
+use App\Model\Table\NeighborhoodsTable;
 use App\Model\Table\UsersTable;
 use Cake\Database\Expression\QueryExpression;
 use Cake\Datasource\EntityInterface;
@@ -19,6 +20,7 @@ class MailingListController extends AppController
 {
     private UsersTable $Users;
     private CategoriesTable $Categories;
+    private NeighborhoodsTable $Neighborhoods;
 
     /**
      * Initialization hook method.
@@ -31,6 +33,7 @@ class MailingListController extends AppController
         parent::initialize();
 
         $this->Categories = $this->fetchTable('Categories');
+        $this->Neighborhoods = $this->fetchTable('Neighborhoods');
         $this->Users = $this->fetchTable('Users');
 
         $this->Authentication->allowUnauthenticated([
@@ -58,7 +61,7 @@ class MailingListController extends AppController
 
         // Get subscription entity, first by checking for a passed subscriber ID
         if ($subscriberId) {
-            $subscription = $this->MailingList->get($subscriberId, contain: ['Categories']);
+            $subscription = $this->MailingList->get($subscriberId, contain: ['Categories', 'Neighborhoods']);
         } else {
             // Then by checking the currently logged-in user, if any,
             // Then by checking for a match for the submitted email address,
@@ -67,8 +70,6 @@ class MailingListController extends AppController
                 ?: $this->getSubscriptionForSubmittedEmail()
                 ?? $this->MailingList->newEntityWithDefaults();
         }
-
-        // var_dump($subscription); exit;
 
         // Update with post data
         if ($this->request->is(['post', 'put'])) {
@@ -83,6 +84,14 @@ class MailingListController extends AppController
                 $subscription->categories = [];
             } else {
                 $stashedCategorySelections = [];
+            }
+
+            // Neighborhood filtering is only applied when a custom selection was made
+            if ($this->request->getData('event_neighborhoods') == 'custom') {
+                $stashedNeighborhoodSelections = [];
+            } else {
+                $stashedNeighborhoodSelections = $subscription->neighborhoods;
+                $subscription->neighborhoods = [];
             }
 
             $isNew = $subscription->isNew();
@@ -120,6 +129,10 @@ class MailingListController extends AppController
                 $subscription->categories = $stashedCategorySelections;
             }
 
+            if ($this->request->getData('event_neighborhoods') != 'custom') {
+                $subscription->neighborhoods = $stashedNeighborhoodSelections;
+            }
+
             $this->Flash->error(
                 'There was an error ' .
                 ($subscriberId ? 'updating your subscription' : 'subscribing you to the mailing list') .
@@ -130,6 +143,7 @@ class MailingListController extends AppController
         $this->set([
             'categories' => $this->Categories->find()->all(),
             'days' => $this->MailingList->getDays(),
+            'neighborhoods' => $this->Neighborhoods->find()->orderBy(['name' => 'ASC'])->all(),
             'pageTitle' => $subscription->isNew() ? 'Join Muncie Events Mailing List' : 'Update Subscription',
             'subscription' => $subscription,
         ]);
@@ -197,6 +211,20 @@ class MailingListController extends AppController
             $subscription->categories = [];
         }
 
+        $selectedNeighborhoods = $this->request->getData('selected_neighborhoods');
+        $selectedNeighborhoodIds = $selectedNeighborhoods ? array_keys($selectedNeighborhoods) : [];
+        if ($selectedNeighborhoodIds) {
+            $subscription->neighborhoods = $this->Neighborhoods
+                ->find()
+                ->where(function (QueryExpression $exp) use ($selectedNeighborhoodIds) {
+                    return $exp->in('id', $selectedNeighborhoodIds);
+                })
+                ->toArray();
+        } else {
+            $subscription->neighborhoods = [];
+        }
+        $subscription->setDirty('neighborhoods', true);
+
         return $subscription;
     }
 
@@ -227,7 +255,7 @@ class MailingListController extends AppController
         return $this->MailingList
             ->find()
             ->where(['id' => $subscriberId])
-            ->contain(['Categories'])
+            ->contain(['Categories', 'Neighborhoods'])
             ->first();
     }
 
@@ -251,7 +279,7 @@ class MailingListController extends AppController
             ->where([
                 'email' => strtolower(trim($email))
             ])
-            ->contain(['Categories'])
+            ->contain(['Categories', 'Neighborhoods'])
             ->first();
     }
 
