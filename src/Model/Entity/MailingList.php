@@ -29,6 +29,7 @@ use Cake\Utility\Security;
  *
  * @property \App\Model\Entity\User[] $users
  * @property \App\Model\Entity\Category[] $categories
+ * @property \App\Model\Entity\Neighborhood[] $neighborhoods
  */
 class MailingList extends Entity
 {
@@ -60,6 +61,7 @@ class MailingList extends Entity
         'processed_weekly' => true,
         'users' => true,
         'categories' => true,
+        'neighborhoods' => true,
     ];
 
     /**

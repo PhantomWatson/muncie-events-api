@@ -13,6 +13,7 @@ use Cake\Validation\Validator;
  * @property \App\Model\Table\LocationsTable&\Cake\ORM\Association\HasMany $Locations
  * @property \App\Model\Table\NeighborhoodAliasesTable&\Cake\ORM\Association\HasMany $NeighborhoodAliases
  * @property \App\Model\Table\NeighborhoodWebsitesTable&\Cake\ORM\Association\HasMany $NeighborhoodWebsites
+ * @property \App\Model\Table\MailingListTable&\Cake\ORM\Association\BelongsToMany $MailingList
  */
 class NeighborhoodsTable extends Table
 {
@@ -34,6 +35,11 @@ class NeighborhoodsTable extends Table
             'cascadeCallbacks' => true,
             'dependent' => true,
             'foreignKey' => 'neighborhood_id',
+        ]);
+        $this->belongsToMany('MailingList', [
+            'foreignKey' => 'neighborhood_id',
+            'joinTable' => 'mailing_list_neighborhoods',
+            'targetForeignKey' => 'mailing_list_id',
         ]);
         $this->hasMany('NeighborhoodAliases', [
             'cascadeCallbacks' => true,

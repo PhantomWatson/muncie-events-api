@@ -14,6 +14,7 @@ use Cake\Routing\Router;
  * @property string $view_url Virtual: the URL of this neighborhood's page on this site
  *
  * @property \App\Model\Entity\Location[] $locations
+ * @property \App\Model\Entity\MailingList[] $mailing_list
  * @property \App\Model\Entity\NeighborhoodAlias[] $neighborhood_aliases
  * @property \App\Model\Entity\NeighborhoodWebsite[] $neighborhood_websites
  */

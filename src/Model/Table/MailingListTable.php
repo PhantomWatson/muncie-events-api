@@ -22,6 +22,7 @@ use Cake\Validation\Validator;
  *
  * @property \App\Model\Table\UsersTable&\Cake\ORM\Association\HasMany $Users
  * @property \App\Model\Table\CategoriesTable&\Cake\ORM\Association\BelongsToMany $Categories
+ * @property \App\Model\Table\NeighborhoodsTable&\Cake\ORM\Association\BelongsToMany $Neighborhoods
  *
  * @method \App\Model\Entity\MailingList get(mixed $primaryKey, array|string $finder = 'all', \Psr\SimpleCache\CacheInterface|string|null $cache = null, \Closure|string|null $cacheKey = null, mixed ...$args)
  * @method \App\Model\Entity\MailingList newEntity(array $data, array $options = [])
@@ -67,6 +68,11 @@ class MailingListTable extends Table
             'foreignKey' => 'mailing_list_id',
             'targetForeignKey' => 'category_id',
             'joinTable' => 'categories_mailing_list',
+        ]);
+        $this->belongsToMany('Neighborhoods', [
+            'foreignKey' => 'mailing_list_id',
+            'joinTable' => 'mailing_list_neighborhoods',
+            'targetForeignKey' => 'neighborhood_id',
         ]);
     }
 
