@@ -201,9 +201,10 @@ class TagsTable extends Table
      * @param int[] $tagIds Tag IDs
      * @param int|null $categoryFilter Category ID
      * @param string|null $locationFilter Location name
+     * @param int[]|null $neighborhoodFilter Neighborhood IDs
      * @return array|array[]|\ArrayAccess|\ArrayAccess[]
      */
-    public function getFilteredAssociatedEventIds($tagIds, $categoryFilter, $locationFilter)
+    public function getFilteredAssociatedEventIds($tagIds, $categoryFilter, $locationFilter, $neighborhoodFilter = null)
     {
         $results = $this
             ->find()
@@ -212,7 +213,7 @@ class TagsTable extends Table
             })
             ->select(['Tags.id'])
             ->contain([
-                'Events' => function (SelectQuery $q) use ($categoryFilter, $locationFilter) {
+                'Events' => function (SelectQuery $q) use ($categoryFilter, $locationFilter, $neighborhoodFilter) {
                     $q
                         ->find('published')
                         ->select(['Events.id']);
@@ -229,6 +230,10 @@ class TagsTable extends Table
 
                     if ($locationFilter) {
                         $q->find('byLocationNameSearch', name: $locationFilter);
+                    }
+
+                    if ($neighborhoodFilter) {
+                        $q->find('byNeighborhoodIds', neighborhoodIds: $neighborhoodFilter);
                     }
 
                     return $q;

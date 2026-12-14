@@ -65,6 +65,16 @@
 
             <h3>
                 <button class="btn btn-light btn-block">
+                    Locations
+                    <i class="fas fa-spinner fa-spin"></i>
+                </button>
+            </h3>
+            <div id="WidgetFilterOptions">
+                <?= $this->element('Widgets/customize/locations') ?>
+            </div>
+
+            <h3>
+                <button class="btn btn-light btn-block">
                     Text
                     <i class="fas fa-spinner fa-spin"></i>
                 </button>

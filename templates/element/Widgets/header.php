@@ -63,6 +63,23 @@ $categories = Hash::combine($categories->toArray(), '{n}.id', '{n}');
                         <?= h($filters['location']) ?>
                     </li>
                 <?php endif; ?>
+                <?php if (isset($filters['neighborhood'])): ?>
+                    <li>
+                        <strong>
+                            Neighborhood<?= count($filters['neighborhood']) > 1 ? 's' : '' ?>:
+                        </strong>
+                        <?php
+                            $neighborhoodNames = [];
+                            $neighborhoodsTable = TableRegistry::getTableLocator()->get('Neighborhoods');
+                            foreach ($filters['neighborhood'] as $neighborhoodId) {
+                                $neighborhood = $neighborhoodsTable->get($neighborhoodId);
+                                $neighborhoodNames[] = h($neighborhood->name);
+                            }
+                            sort($neighborhoodNames);
+                            echo $this->Text->toList($neighborhoodNames);
+                        ?>
+                    </li>
+                <?php endif; ?>
                 <?php if (isset($filters['tags_included_names'])): ?>
                     <li>
                         <strong>

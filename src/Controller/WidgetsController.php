@@ -115,6 +115,11 @@ class WidgetsController extends AppController
                 ->find()
                 ->orderByAsc('id')
                 ->all(),
+            'neighborhoods' => $this->fetchTable('Neighborhoods')
+                ->find()
+                ->select(['id', 'name'])
+                ->orderByAsc('name')
+                ->all(),
         ]);
     }
 

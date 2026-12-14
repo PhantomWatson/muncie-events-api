@@ -713,6 +713,27 @@ class EventsTable extends Table
     }
 
     /**
+     * Finds events at locations in any of the provided neighborhoods
+     *
+     * @param SelectQuery $query Query
+     * @param array $options Array of options, with 'neighborhoodIds' (an array of neighborhood IDs) expected
+     * @return SelectQuery
+     * @throws \Cake\Http\Exception\InternalErrorException
+     */
+    public function findByNeighborhoodIds(SelectQuery $query, array $options)
+    {
+        if (!isset($options['neighborhoodIds']) || !is_array($options['neighborhoodIds'])) {
+            throw new InternalErrorException('\'neighborhoodIds\' must be specified as an array');
+        }
+
+        return $query->where([
+            'Events.location_id IN' => $this->getLocationIdsQuery([
+                'AssociatedLocations.neighborhood_id IN' => $options['neighborhoodIds'],
+            ]),
+        ]);
+    }
+
+    /**
      * Returns a subquery for the IDs of the locations that meet the provided conditions
      *
      * @param array $conditions Conditions on the locations table
@@ -932,6 +953,11 @@ class EventsTable extends Table
             $query->find('byLocationNameSearch', name: $locationFilter);
         }
 
+        $neighborhoodFilter = $filters['neighborhood'] ?? null;
+        if ($neighborhoodFilter) {
+            $query->find('byNeighborhoodIds', neighborhoodIds: $neighborhoodFilter);
+        }
+
         /* If there are included/excluded tags,
          * retrieve all potentially applicable event IDs that must / must not be part of the final results */
         $eventIds = [];
@@ -943,7 +969,8 @@ class EventsTable extends Table
             $eventIds[$foocluded] = $this->Tags->getFilteredAssociatedEventIds(
                 $tagIds,
                 $categoryFilter,
-                $locationFilter
+                $locationFilter,
+                $neighborhoodFilter
             );
         }
         if (isset($eventIds['included'])) {

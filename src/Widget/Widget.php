@@ -66,10 +66,32 @@ class Widget
 
         // Pull event filters out of options
         $filters = [];
-        $filterTypes = ['category', 'location', 'tags_included', 'tags_excluded'];
+        $filterTypes = ['category', 'location', 'neighborhood', 'tags_included', 'tags_excluded'];
         foreach ($filterTypes as $type) {
             if (isset($options[$type])) {
                 $filters[$type] = $options[$type];
+            }
+        }
+
+        // Retain only valid, unique neighborhood IDs
+        if (isset($filters['neighborhood'])) {
+            $neighborhoodIds = [];
+            $submittedIds = is_string($filters['neighborhood']) ? explode(',', $filters['neighborhood']) : [];
+            foreach ($submittedIds as $neighborhoodId) {
+                $neighborhoodId = filter_var(
+                    trim($neighborhoodId),
+                    FILTER_VALIDATE_INT,
+                    ['options' => ['min_range' => 1]],
+                );
+                if ($neighborhoodId !== false) {
+                    $neighborhoodIds[] = $neighborhoodId;
+                }
+            }
+            $neighborhoodIds = array_values(array_unique($neighborhoodIds));
+            if ($neighborhoodIds) {
+                $filters['neighborhood'] = $neighborhoodIds;
+            } else {
+                unset($filters['neighborhood']);
             }
         }
 
@@ -215,6 +237,7 @@ class Widget
             'event_options' => [
                 'category' => '',
                 'location' => '',
+                'neighborhood' => '',
                 'tags_included' => '',
                 'tags_excluded' => '',
             ],

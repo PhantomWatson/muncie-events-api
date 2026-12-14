@@ -1,9 +1,10 @@
 <?php
-    /**
-     * @var \App\Model\Entity\Category[]|\Cake\Collection\CollectionInterface $categories
+/**
+ * @var \App\Model\Entity\Category[]|\Cake\Collection\CollectionInterface $categories
+ * @var \App\Model\Entity\Neighborhood[]|\Cake\Collection\CollectionInterface $neighborhoods
  * @var \App\View\AppView $this
-     */
-    echo $this->Html->script('tag_manager.js');
+ */
+echo $this->Html->script('tag_manager.js');
 ?>
 
 <div class="form-control">
@@ -23,16 +24,6 @@
             </label>
             <br />
         <?php endforeach; ?>
-    </div>
-</div>
-<div class="form-control">
-    <input type="checkbox" name="use_custom_location" value="1" id="WidgetFilterToggler_location" class="filter_toggler" />
-    <label for="WidgetFilterToggler_location">Only a specific location...</label>
-    <div id="WidgetFilter_location" style="display: none;">
-        <input type="text" name="custom_location" id="WidgetFilter_location_input" class="form-control" />
-        <p class="text-muted">
-            Only events whose locations match the above name will be included.
-        </p>
     </div>
 </div>
 <div class="form-control">

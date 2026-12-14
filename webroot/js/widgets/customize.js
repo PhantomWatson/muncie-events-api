@@ -50,11 +50,19 @@ const widgetCustomizer = {
             options.push('category=' + encodeURIComponent(categories.join(',')));
         }
 
-        // Location
-        if ($('#WidgetFilterToggler_location').is(':checked')) {
+        // Location or neighborhoods
+        const locationFilter = $('.location_filter_radio:checked').val();
+        if (locationFilter === 'location') {
             const locationName = $('#WidgetFilter_location_input').val();
             if (locationName !== '') {
                 options.push('location=' + encodeURIComponent(locationName));
+            }
+        } else if (locationFilter === 'neighborhood') {
+            const neighborhoodIds = $('#WidgetFilter_neighborhood_list li').map(function () {
+                return $(this).data('id');
+            }).get();
+            if (neighborhoodIds.length > 0) {
+                options.push('neighborhood=' + encodeURIComponent(neighborhoodIds.join(',')));
             }
         }
 
@@ -145,26 +153,37 @@ const widgetCustomizer = {
             }
         });
 
-        // Location filter
-        const locationToggler = $('#WidgetFilterToggler_location');
+        // Location / neighborhood filter
         const locationWrapper = $('#WidgetFilter_location');
-        const locationInput = $('#WidgetFilter_location_input');
-        if (locationToggler.is(':checked')) {
-            if (locationInput.val() === '') {
-                locationToggler.prop('checked', false);
-                locationWrapper.hide();
-            } else {
-                locationWrapper.show();
+        const neighborhoodWrapper = $('#WidgetFilter_neighborhood');
+        const neighborhoodSelect = $('#WidgetFilter_neighborhood_select');
+        const neighborhoodList = $('#WidgetFilter_neighborhood_list');
+        $('.location_filter_radio').change(function () {
+            const selected = $('.location_filter_radio:checked').val();
+            locationWrapper.toggle(selected === 'location');
+            neighborhoodWrapper.toggle(selected === 'neighborhood');
+        });
+        neighborhoodSelect.change(function () {
+            const id = String(neighborhoodSelect.val());
+            if (id === '') {
+                return;
             }
-        } else {
-            locationWrapper.hide();
-        }
-        locationToggler.click(function (event) {
-            if ($(this).is(':checked')) {
-                locationWrapper.slideDown(300);
-            } else {
-                locationWrapper.slideUp(300);
+            const alreadySelected = neighborhoodList.children('li').filter(function () {
+                return String($(this).data('id')) === id;
+            }).length > 0;
+            if (!alreadySelected) {
+                const name = neighborhoodSelect.find('option:selected').text();
+                const item = $('<li class="mb-1"></li>').data('id', id);
+                const removeButton = $('<button type="button" class="btn btn-sm btn-outline-danger mr-2"></button>')
+                    .text('\u00d7')
+                    .attr('aria-label', 'Remove ' + name)
+                    .click(function () {
+                        item.remove();
+                    });
+                item.append(removeButton, $('<span></span>').text(name));
+                neighborhoodList.append(item);
             }
+            neighborhoodSelect.val('');
         });
 
         // Tag include filters
