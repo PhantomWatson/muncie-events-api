@@ -32,15 +32,7 @@ class CreateMailingListNeighborhoods extends BaseMigration
                 'signed' => false,
             ])
             ->addIndex(['mailing_list_id', 'neighborhood_id'], ['unique' => true])
-            ->addIndex(['neighborhood_id'])
-            ->addForeignKey('mailing_list_id', 'mailing_list', 'id', [
-                'delete' => 'CASCADE',
-                'update' => 'CASCADE',
-            ])
-            ->addForeignKey('neighborhood_id', 'neighborhoods', 'id', [
-                'delete' => 'CASCADE',
-                'update' => 'CASCADE',
-            ])
+            ->addIndex(['mailing_list_id'])
             ->create();
     }
 
