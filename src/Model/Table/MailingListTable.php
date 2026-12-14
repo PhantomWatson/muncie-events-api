@@ -238,6 +238,9 @@ class MailingListTable extends Table
                 'Categories' => function (\Cake\ORM\Query\SelectQuery $q) {
                     return $q->select(['Categories.id', 'Categories.name']);
                 },
+                'Neighborhoods' => function (\Cake\ORM\Query\SelectQuery $q) {
+                    return $q->select(['Neighborhoods.id', 'Neighborhoods.name']);
+                },
             ]);
         if ($email) {
             $query->where(['email' => $email]);
@@ -311,6 +314,9 @@ class MailingListTable extends Table
             ->contain([
                 'Categories' => function (\Cake\ORM\Query\SelectQuery $q) {
                     return $q->select(['Categories.id', 'Categories.name']);
+                },
+                'Neighborhoods' => function (\Cake\ORM\Query\SelectQuery $q) {
+                    return $q->select(['Neighborhoods.id', 'Neighborhoods.name']);
                 },
             ]);
         if ($email) {

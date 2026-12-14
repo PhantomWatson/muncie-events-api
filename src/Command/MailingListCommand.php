@@ -227,15 +227,23 @@ class MailingListCommand extends Command
      */
     private function filterEvents(MailingList $recipient, array $events): array
     {
-        if ($recipient->all_categories) {
-            return $events;
+        if (!$recipient->all_categories) {
+            $allowedCategoryIds = Hash::extract($recipient->categories, '{n}.id');
+            foreach ($events as $k => $event) {
+                $eventIsAllowed = in_array($event->category->id, $allowedCategoryIds);
+                if (!$eventIsAllowed) {
+                    unset($events[$k]);
+                }
+            }
         }
 
-        $allowedCategoryIds = Hash::extract($recipient->categories, '{n}.id');
-        foreach ($events as $k => $event) {
-            $eventIsAllowed = in_array($event->category->id, $allowedCategoryIds);
-            if (!$eventIsAllowed) {
-                unset($events[$k]);
+        if (!empty($recipient->neighborhoods)) {
+            $allowedNeighborhoodIds = Hash::extract($recipient->neighborhoods, '{n}.id');
+            foreach ($events as $k => $event) {
+                $eventIsAllowed = in_array($event->associated_location->neighborhood_id, $allowedNeighborhoodIds);
+                if (!$eventIsAllowed) {
+                    unset($events[$k]);
+                }
             }
         }
 
