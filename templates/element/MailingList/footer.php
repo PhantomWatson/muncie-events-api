@@ -9,7 +9,8 @@
 <p class="footnote">
     <strong>Your settings...</strong><br />
     Frequency: <?= $settingsDisplay['frequency'] ?><br />
-    Events: <?= $settingsDisplay['eventTypes'] ?>
+    Events: <?= $settingsDisplay['eventTypes'] ?><br />
+    Neighborhoods: <?= $settingsDisplay['neighborhoods'] ?>
 </p>
 
 <p class="footnote">

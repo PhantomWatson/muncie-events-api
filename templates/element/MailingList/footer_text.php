@@ -12,6 +12,8 @@ Frequency: <?= $settingsDisplay['frequency'] ?>
 
 Events: <?= $settingsDisplay['eventTypes'] ?>
 
+Neighborhoods: <?= $settingsDisplay['neighborhoods'] ?>
+
 This email was sent to <?= $recipient->email ?> on behalf of https://MuncieEvents.com
 
 Add Event: <?= Router::url([

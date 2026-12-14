@@ -3,7 +3,7 @@ namespace App\Mailer;
 
 use Cake\Core\Configure;
 use Cake\Http\Exception\InternalErrorException;
-use Cake\I18n\FrozenTime;
+use Cake\I18n\DateTime;
 use Cake\Mailer\Mailer;
 
 class MailingListMailer extends Mailer
@@ -19,7 +19,7 @@ class MailingListMailer extends Mailer
     public function daily($recipient, $events)
     {
         $this->viewBuilder()->setTemplate('daily');
-        $date = (new \Cake\I18n\DateTime('now', Configure::read('localTimezone')))->format('l, M j');
+        $date = new DateTime('now', Configure::read('localTimezone'))->format('l, M j');
         $this
             ->setTo($recipient->email)
             ->setFrom(Configure::read('automailer_address'), 'Muncie Events')
@@ -44,7 +44,7 @@ class MailingListMailer extends Mailer
     public function weekly($recipient, $events)
     {
         $this->viewBuilder()->setTemplate('weekly');
-        $date = (new \Cake\I18n\DateTime('now', Configure::read('localTimezone')))->format('l, M j');
+        $date = new DateTime('now', Configure::read('localTimezone'))->format('l, M j');
         $this
             ->setTo($recipient->email)
             ->setFrom(Configure::read('automailer_address'), 'Muncie Events')
@@ -109,7 +109,16 @@ class MailingListMailer extends Mailer
             $frequency = $recipient->weekly ? 'Weekly' : '?';
         }
 
-        return compact('eventTypes', 'frequency');
+        // Neighborhoods
+        $neighborhoods = [];
+        foreach ($recipient->neighborhoods as $neighborhood) {
+            $neighborhoods[] = $neighborhood->name;
+        }
+        $neighborhoods = $neighborhoods
+            ? $this->toList($neighborhoods)
+            : 'All neighborhoods';
+
+        return compact('eventTypes', 'frequency', 'neighborhoods');
     }
 
     /**
