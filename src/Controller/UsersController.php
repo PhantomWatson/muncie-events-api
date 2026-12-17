@@ -336,8 +336,7 @@ class UsersController extends AppController
             $user->reset_password_expires = null;
 
             if ($this->Users->save($user)) {
-                $data = $user->toArray();
-                $this->Authentication->setIdentity($data);
+                $this->Authentication->setIdentity($user);
                 $this->Flash->success('Password changed. You are now logged in.');
                 return $this->redirect('/');
             }
