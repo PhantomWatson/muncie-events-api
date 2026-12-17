@@ -124,7 +124,7 @@ class NeighborhoodsController extends AdminController
         $aliasesTable->deleteOrFail($alias);
         $this->Flash->success("Alias \"$alias->name\" deleted.");
 
-        return $this->redirect(['action' => 'index']);
+        return $this->redirect($this->referer(['action' => 'index']));
     }
 
     /**
@@ -172,7 +172,7 @@ class NeighborhoodsController extends AdminController
         $websitesTable->deleteOrFail($website);
         $this->Flash->success('Website deleted.');
 
-        return $this->redirect(['action' => 'index']);
+        return $this->redirect($this->referer(['action' => 'index']));
     }
 
     /**
@@ -257,7 +257,7 @@ class NeighborhoodsController extends AdminController
         $locationsTable->deleteOrFail($location);
         $this->Flash->success('Location deleted.');
 
-        return $this->redirect(['action' => 'index']);
+        return $this->redirect($this->referer(['action' => 'index']));
     }
 
     /**
