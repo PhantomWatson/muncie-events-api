@@ -44,9 +44,11 @@ $linkText = sprintf(
     <table class="table location-details-table">
         <thead>
             <tr>
-                <th>
-                    Neighborhood
-                </th>
+                <?php if (!$isVirtual) : ?>
+                    <th>
+                        Neighborhood
+                    </th>
+                <?php endif; ?>
                 <th>
                     Events
                 </th>
@@ -54,44 +56,46 @@ $linkText = sprintf(
         </thead>
         <tbody>
             <tr>
-                <td>
-                    <?php if ($neighborhoods->count() === 0) : ?>
-                        Do you know what neighborhood these events take place in?
-                        <?= $this->Html->link(
-                            'Let us know!',
-                            [
-                                'controller' => 'Pages',
-                                'action' => 'contact',
-                            ]
-                        ) ?>
-                    <?php elseif ($neighborhoods->count() === 1) : ?>
-                        <?= $this->Html->link(
-                            $neighborhoods->first()->name,
-                            [
-                                'controller' => 'Neighborhoods',
-                                'action' => 'view',
-                                $neighborhoods->first()->slug,
-                            ]
-                        ) ?>
-                    <?php elseif ($neighborhoods->count() > 1) : ?>
-                        <li>
-                            <?= Text::toList(
-                                array_map(
-                                    fn ($neighborhood) => $this->Html->link(
-                                        $neighborhood->name,
-                                        [
-                                            'controller' => 'Neighborhoods',
-                                            'action' => 'view',
-                                            $neighborhood->slug,
-                                        ]
-                                    ),
-                                    $neighborhoods->toArray()
-                                ),
-                                and: 'and',
+                <?php if (!$isVirtual) : ?>
+                    <td>
+                        <?php if ($neighborhoods->count() === 0) : ?>
+                            Do you know what neighborhood these events take place in?
+                            <?= $this->Html->link(
+                                'Let us know!',
+                                [
+                                    'controller' => 'Pages',
+                                    'action' => 'contact',
+                                ]
                             ) ?>
-                        </li>
-                    <?php endif; ?>
-                </td>
+                        <?php elseif ($neighborhoods->count() === 1) : ?>
+                            <?= $this->Html->link(
+                                $neighborhoods->first()->name,
+                                [
+                                    'controller' => 'Neighborhoods',
+                                    'action' => 'view',
+                                    $neighborhoods->first()->slug,
+                                ]
+                            ) ?>
+                        <?php elseif ($neighborhoods->count() > 1) : ?>
+                            <li>
+                                <?= Text::toList(
+                                    array_map(
+                                        fn ($neighborhood) => $this->Html->link(
+                                            $neighborhood->name,
+                                            [
+                                                'controller' => 'Neighborhoods',
+                                                'action' => 'view',
+                                                $neighborhood->slug,
+                                            ]
+                                        ),
+                                        $neighborhoods->toArray()
+                                    ),
+                                    and: 'and',
+                                ) ?>
+                            </li>
+                        <?php endif; ?>
+                    </td>
+                <?php endif; ?>
                 <td>
                     <?= sprintf(
                         '%s %s %s',
