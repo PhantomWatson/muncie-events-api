@@ -40,72 +40,84 @@ $linkText = sprintf(
     ['pageTitle' => $isVirtual ? "Virtual Events" : $locationName]
 ) ?>
 
-<div class="card location-details-card">
-    <div class="card-body">
-        <strong>
-            <?php if ($isVirtual) : ?>
-                About virtual events
-            <?php else : ?>
-                About this location
-            <?php endif; ?>
-        </strong>
-        <ul>
-            <li>
-                <?= sprintf(
-                    '%s %s %s',
-                    $count,
-                    $direction,
-                    __n(' event', ' events', $count)
-                ) ?>
-                /
-                <?= $this->Html->link(
-                    sprintf(
+<div class="location-details-card">
+    <table class="table location-details-table">
+        <thead>
+            <tr>
+                <th>
+                    Neighborhood
+                </th>
+                <th>
+                    Events
+                </th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>
+                    <?php if ($neighborhoods->count() === 0) : ?>
+                        Do you know what neighborhood these events take place in?
+                        <?= $this->Html->link(
+                            'Let us know!',
+                            [
+                                'controller' => 'Pages',
+                                'action' => 'contact',
+                            ]
+                        ) ?>
+                    <?php elseif ($neighborhoods->count() === 1) : ?>
+                        <?= $this->Html->link(
+                            $neighborhoods->first()->name,
+                            [
+                                'controller' => 'Neighborhoods',
+                                'action' => 'view',
+                                $neighborhoods->first()->slug,
+                            ]
+                        ) ?>
+                    <?php elseif ($neighborhoods->count() > 1) : ?>
+                        <li>
+                            <?= Text::toList(
+                                array_map(
+                                    fn ($neighborhood) => $this->Html->link(
+                                        $neighborhood->name,
+                                        [
+                                            'controller' => 'Neighborhoods',
+                                            'action' => 'view',
+                                            $neighborhood->slug,
+                                        ]
+                                    ),
+                                    $neighborhoods->toArray()
+                                ),
+                                and: 'and',
+                            ) ?>
+                        </li>
+                    <?php endif; ?>
+                </td>
+                <td>
+                    <?= sprintf(
                         '%s %s %s',
-                        $countOtherDirection,
-                        Application::oppositeDirection($direction),
-                        __n(' event', ' events', $countOtherDirection)
-                    ),
-                    [
-                        'controller' => 'Events',
-                        'action' => 'location',
-                        'location' => $locationSlug,
-                        'direction' => Application::oppositeDirection($direction),
-                    ])
-                ?>
-            </li>
-            <?php if ($neighborhoods->count() === 1) : ?>
-                <li>
-                    Neighborhood:
+                        $count,
+                        $direction,
+                        __n(' event', ' events', $count)
+                    ) ?>
+                    |
                     <?= $this->Html->link(
-                        $neighborhoods->first()->name,
-                        [
-                            'controller' => 'Neighborhoods',
-                            'action' => 'view',
-                            $neighborhoods->first()->slug,
-                        ]
-                    ) ?>
-                </li>
-            <?php elseif ($neighborhoods->count() > 1) : ?>
-                <li>
-                    Neighborhoods:
-                    <?= Text::toList(
-                        array_map(
-                            fn ($neighborhood) => $this->Html->link(
-                                $neighborhood->name,
-                                [
-                                    'controller' => 'Neighborhoods',
-                                    'action' => 'view',
-                                    $neighborhood->slug,
-                                ]
-                            ),
-                            $neighborhoods->toArray()
+                        sprintf(
+                            '%s %s %s',
+                            $countOtherDirection,
+                            Application::oppositeDirection($direction),
+                            __n(' event', ' events', $countOtherDirection)
                         ),
-                        and: 'and',
-                    ) ?>
-                </li>
-            <?php endif; ?>
-        </ul>
-    </div>
+                        [
+                            'controller' => 'Events',
+                            'action' => 'location',
+                            'location' => $locationSlug,
+                            'direction' => Application::oppositeDirection($direction),
+                        ])
+                    ?>
+                </td>
+            </tr>
+        </tbody>
+    </table>
 </div>
 
 <?php if ($events->count() > 0) : ?>
