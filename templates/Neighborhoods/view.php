@@ -31,88 +31,86 @@ use Cake\Utility\Text;
 <?php endif; ?>
 
 <div class="location-details-card">
-    <div class="">
-        <table class="table location-details-table">
-            <thead>
-                <tr>
-                    <th>
-                        Locations
-                    </th>
-                    <th>
-                        Events
-                    </th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>
-                        <?php if ($locations['withUpcoming'] || $locations['withNoUpcoming']) : ?>
-                            <select id="neighborhood-locations" aria-label="Locations in this neighborhood">
-                                <option></option>
-                                <?php if ($locations['withUpcoming']) : ?>
-                                    <optgroup label="With upcoming events">
-                                        <?php foreach ($locations['withUpcoming'] as $location) : ?>
-                                            <option value="<?= $location['path'] ?>">
-                                                <?= h($location['name']) ?>
-                                            </option>
-                                        <?php endforeach; ?>
-                                    </optgroup>
-                                <?php endif; ?>
-                                <?php if ($locations['withNoUpcoming']) : ?>
-                                    <optgroup label="With no upcoming events">
-                                        <?php foreach ($locations['withNoUpcoming'] as $location) : ?>
-                                            <option value="<?= $location['path'] ?>">
-                                                <?= h($location['name']) ?>
-                                            </option>
-                                        <?php endforeach; ?>
-                                    </optgroup>
-                                <?php endif; ?>
-                            </select>
-                        <?php endif; ?>
-                    </td>
-                    <td>
-                        <?= sprintf(
+    <table class="table location-details-table">
+        <thead>
+            <tr>
+                <th>
+                    Locations
+                </th>
+                <th>
+                    Events
+                </th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>
+                    <?php if ($locations['withUpcoming'] || $locations['withNoUpcoming']) : ?>
+                        <select id="neighborhood-locations" aria-label="Locations in this neighborhood">
+                            <option></option>
+                            <?php if ($locations['withUpcoming']) : ?>
+                                <optgroup label="With upcoming events">
+                                    <?php foreach ($locations['withUpcoming'] as $location) : ?>
+                                        <option value="<?= $location['path'] ?>">
+                                            <?= h($location['name']) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </optgroup>
+                            <?php endif; ?>
+                            <?php if ($locations['withNoUpcoming']) : ?>
+                                <optgroup label="With no upcoming events">
+                                    <?php foreach ($locations['withNoUpcoming'] as $location) : ?>
+                                        <option value="<?= $location['path'] ?>">
+                                            <?= h($location['name']) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </optgroup>
+                            <?php endif; ?>
+                        </select>
+                    <?php endif; ?>
+                </td>
+                <td>
+                    <?= sprintf(
+                        '%s %s',
+                        number_format($count),
+                        $direction,
+                    ) ?>
+                    &nbsp; | &nbsp;
+                    <?= $this->Html->link(
+                        sprintf(
                             '%s %s',
-                            number_format($count),
-                            $direction,
-                        ) ?>
-                        &nbsp; | &nbsp;
-                        <?= $this->Html->link(
-                            sprintf(
-                                '%s %s',
-                                number_format($countOppositeDirection),
-                                $oppositeDirection,
-                            ),
-                            [
-                                'controller' => 'Neighborhoods',
-                                'action' => 'view',
-                                $neighborhood->slug,
-                                $oppositeDirection,
-                            ]
-                        ) ?>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
+                            number_format($countOppositeDirection),
+                            $oppositeDirection,
+                        ),
+                        [
+                            'controller' => 'Neighborhoods',
+                            'action' => 'view',
+                            $neighborhood->slug,
+                            $oppositeDirection,
+                        ]
+                    ) ?>
+                </td>
+            </tr>
+        </tbody>
+    </table>
 
-        <?php if ($neighborhood->neighborhood_websites) : ?>
-            <p>
-                For more information about this neighborhood, visit
-                <?php if (count($neighborhood->neighborhood_websites) > 1) : ?>
-                    these websites:
-                    <ul>
-                        <?php foreach ($neighborhood->neighborhood_websites as $website) : ?>
-                            <li>
-                                <a href="<?= h($website->url) ?>"><?= h($website->label) ?></a>
-                            </li>
-                        <?php endforeach; ?>
-                    </ul>
-                <?php else : ?>
-                    <a href="<?= $neighborhood->neighborhood_websites[0]->url ?>"><?= $neighborhood->neighborhood_websites[0]->label ?></a>.
-                <?php endif; ?>
-            </p>
-        <?php endif; ?>
-    </div>
+    <?php if ($neighborhood->neighborhood_websites) : ?>
+        <p>
+            For more information about this neighborhood, visit
+            <?php if (count($neighborhood->neighborhood_websites) > 1) : ?>
+                these websites:
+                <ul>
+                    <?php foreach ($neighborhood->neighborhood_websites as $website) : ?>
+                        <li>
+                            <a href="<?= h($website->url) ?>"><?= h($website->label) ?></a>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php else : ?>
+                <a href="<?= $neighborhood->neighborhood_websites[0]->url ?>"><?= $neighborhood->neighborhood_websites[0]->label ?></a>.
+            <?php endif; ?>
+        </p>
+    <?php endif; ?>
 </div>
 
 <hr />
