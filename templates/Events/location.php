@@ -1,6 +1,6 @@
 <?php
 /**
- * @var \App\Model\Entity\Event[] $events
+ * @var \Cake\Datasource\Paging\PaginatedResultSet<int, Event> $events
  * @var int $count
  * @var int $countOtherDirection
  * @var string $direction
@@ -108,15 +108,11 @@ $linkText = sprintf(
     </div>
 </div>
 
-<?php if (isset($events) && !empty($events)) : ?>
+<?php if ($events->count() > 0) : ?>
     <?= $this->element('pagination', ['passQueryParams' => true]) ?>
-
     <?= $this->element('Events/accordion/wrapper') ?>
-
     <?= $this->element('pagination', ['passQueryParams' => true]) ?>
-
     <?php $this->Html->scriptBlock('setupEventAccordion();', ['block' => true]); ?>
-
 <?php else : ?>
     <p class="alert alert-info">
         No events found.
